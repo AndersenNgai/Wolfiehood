@@ -11,6 +11,9 @@ export const PORT = Number(process.env.PORT) || 4000;
 /** postgres://user:password@host:port/database */
 export const DATABASE_URL = process.env.DATABASE_URL ?? 'postgres://postgres:postgres@localhost:5432/wolfiehood';
 
+/** The Massive API Key that will be used to query real-world stock prices from Massive */
+export const MASSIVE_API_KEY = process.env.MASSIVE_API_KEY;
+
 /**
  * The key every token is signed with. Anyone who knows it can make a token for
  * any user, so the real one lives only in .env and is never committed. The
