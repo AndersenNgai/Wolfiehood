@@ -116,7 +116,7 @@ async function fetchDailyPrices(date: string, massiveApiKey: string, timeoutMs =
                     ? `Request timed out after ${timeoutMs}ms`
                     : err.message
                 : String(err);
-            throw new Error(`Could not fetch prices for ${date}: ${reason}`);
+            throw new Error(`Could not get prices for ${date}: ${reason}`);
         } finally {
             clearTimeout(timer);
         }
@@ -174,12 +174,12 @@ async function preparePriceTablesAndGetUniverseSymbols(createTablesSql: string):
             "SELECT to_regclass('stocks')::text AS stocks_table"
         );
         if (!stocksTable.rows[0]?.stocks_table) {
-            throw new Error("Stocks table not found; run import:universe before import:prices.");
+            throw new Error("Stocks table does not exist. Run import:universe before import:prices.");
         }
 
         const stocks = await client.query<{ symbol: string }>("SELECT symbol FROM stocks");
         if (stocks.rows.length === 0) {
-            throw new Error("Stocks universe is empty; run import:universe before import:prices.");
+            throw new Error("Stocks table has nothing. Run import:universe before import:prices.");
         }
 
         databaseSymbols = stocks.rows.map((row) => row.symbol);
@@ -241,10 +241,10 @@ async function savePricesForDate(date: string, priceRecords: PriceRecord[]): Pro
 
 async function main(): Promise<void> {
     if (!DATABASE_URL)
-        throw new Error("DATABASE_URL is missing from the environment.");
+        throw new Error("DATABASE_URL is not given.");
     const massiveApiKey = MASSIVE_API_KEY;
     if (!massiveApiKey)
-        throw new Error("MASSIVE_API_KEY is missing from the environment.");
+        throw new Error("MASSIVE_API_KEY is not given.");
 
     const startDate = START_DATE;
     const endDate = formatUtcDate(new Date());
@@ -286,9 +286,9 @@ async function main(): Promise<void> {
             console.log(`Got ${pricesForDate.length} prices for ${date}`);
         }
         if (dateNotAvailableYet) {
-            console.log(`${dateNotAvailableYet} was left unfinished. Run the script again later to retry it.`);
+            console.log(`${dateNotAvailableYet} prices have not come out yet.`);
         } else {
-            console.log(`All prices exist as of today. This run, got ${datesFetchedThisRun} new dates and ${totalPricesSaved} new prices.`);
+            console.log(`All prices exist as of today. Got ${datesFetchedThisRun} new dates and ${totalPricesSaved} new prices.`);
         }
     } finally {
         await closeDatabase();
