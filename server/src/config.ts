@@ -14,6 +14,9 @@ export const DATABASE_URL = process.env.DATABASE_URL ?? 'postgres://postgres:pos
 /** The Massive API Key that will be used to query real-world stock prices from Massive */
 export const MASSIVE_API_KEY = process.env.MASSIVE_API_KEY;
 
+/** You need to put your email for SEC EDGAR (use case 2.34) */
+export const SEC_CONTACT_EMAIL = process.env.SEC_CONTACT_EMAIL;
+
 /**
  * The key every token is signed with. Anyone who knows it can make a token for
  * any user, so the real one lives only in .env and is never committed. The
