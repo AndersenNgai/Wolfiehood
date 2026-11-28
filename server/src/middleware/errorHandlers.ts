@@ -45,12 +45,17 @@ export function errorHandler(error: unknown, req: Request, res: Response<ErrorBo
         // two requests raced to make the same account
         status = 409;
         message = 'That already exists.';
+    } else if (isDatabaseError(error, MISSING_RELATION)) {
+        // There were necessary scripts that were not run yet...
+        status = 503;
+        message = 'Database setup not finished. Have you done all (necessary) import scripts (and also the seed script)?';
     } else if (isBadJson(error)) {
         status = 400;
         message = 'The request body is not valid JSON.';
     }
 
-    if (status >= 500) {
+    const isExpectedUnavailable = error instanceof HttpError && status === 503;
+    if (status >= 500 && !isExpectedUnavailable && !isDatabaseError(error, MISSING_RELATION)) {
         // log the details here, and do not show them to the client
         console.error(error);
         message = 'Something went wrong on the server.';
@@ -63,6 +68,7 @@ export function errorHandler(error: unknown, req: Request, res: Response<ErrorBo
 // first two say what class of error it is
 const CHECK_VIOLATION = '23514';
 const UNIQUE_VIOLATION = '23505';
+const MISSING_RELATION = '42P01';
 const BAD_VALUE = '22';   // the whole class, i.e. February 30th
 
 function isDatabaseError(error: unknown, code: string): boolean {
