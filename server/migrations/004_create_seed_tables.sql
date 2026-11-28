@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS users (
     avatar_type        text,
     avatar_updated_at  timestamptz,
     share_portfolio    BOOLEAN          NOT NULL DEFAULT TRUE,
-    cash               NUMERIC(20, 4)   NOT NULL DEFAULT 100000 CHECK cash >= 0
+    cash               NUMERIC(20, 4)   NOT NULL DEFAULT 100000 CHECK (cash >= 0)
 );
 
 

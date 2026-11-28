@@ -6,8 +6,8 @@ import type { UserDTO } from '@wolfiehood/shared';
 // What we want from the database
 export interface UserRow {
     id: string;
-    username: string;
     email: string;
+    username: string;
     avatar_updated_at: Date | null;
     share_portfolio: boolean;
 }
@@ -18,8 +18,8 @@ export const USER_COLUMNS = 'id, username, email, avatar_updated_at, share_portf
 export function toUserDTO(row: UserRow): UserDTO {
     return {
         id: row.id,
-        username: row.username,
         email: row.email,
+        username: row.username,
         avatarUrl: row.avatar_updated_at
             ? `/api/users/me/avatar?v=${row.avatar_updated_at.getTime()}`
             : null,

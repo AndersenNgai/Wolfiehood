@@ -6,7 +6,7 @@
  * it away.
  */
 import type { Request, Response } from 'express';
-import { MIN_PASSWORD_LENGTH, type UserDTO } from '@wolfiehood/shared';
+import { MIN_PASSWORD_LENGTH, DEFAULT_CASH, type UserDTO } from '@wolfiehood/shared';
 import { query } from '../dataHandler';
 import { toUserDTO, USER_COLUMNS, type UserRow } from '../mappers/userMapper';
 import { hashPassword, passwordMatches } from '../authentication/passwords';
@@ -19,10 +19,13 @@ export const LOGIN_FAILED = 'Invalid email or password.';
 // deliberately loose: the real test of an email address is sending it mail
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** POST /api/auth/register { email, password }: makes the account and logs straight in */
+/** POST /api/auth/register { email, username, password, avatar? }: makes an account but does not log in */
 export async function register(req: Request, res: Response<UserDTO>) {
-    const { email, password } = readCredentials(req.body);
-    if (!EMAIL.test(email)) throw new HttpError(400, 'That is not an email address.');
+    const { email, username, password } = readCredentials(req.body);
+    if (typeof username !== 'string' || username.trim() === '')
+        throw new HttpError(400, 'Must provide username when registering new account.');
+    if (!EMAIL.test(email))
+        throw new HttpError(400, 'That is not an email address.');
     if (password.length < MIN_PASSWORD_LENGTH) {
         throw new HttpError(400, `A password must be at least ${MIN_PASSWORD_LENGTH} characters long.`);
     }
@@ -32,13 +35,20 @@ export async function register(req: Request, res: Response<UserDTO>) {
 
     // RETURNING hands back the new row, so there is no second query to find it
     const [user] = await query<UserRow>(
-        `INSERT INTO users (email, password_hash) VALUES ($1, $2) RETURNING ${USER_COLUMNS}`,
-        [email, await hashPassword(password)]);
-    logIn(res, user.id);
+        `INSERT INTO users
+             (email, username, password_hash, share_portfolio, cash, avatar, avatar_type, avatar_updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+         RETURNING ${USER_COLUMNS}`,
+        [
+            email, username.trim(), await hashPassword(password),
+            true, DEFAULT_CASH,
+            req.file?.buffer ?? null, req.file?.mimetype ?? null, req.file ? new Date() : null,
+        ]);
     res.status(201).json(toUserDTO(user));
 }
 
 // POST /api/auth/login { email, password }
+// Username DOES NOT HELP a user login. Use case 2.2 has a contradiction
 export async function login(req: Request, res: Response<UserDTO>) {
     const { email, password } = readCredentials(req.body);
     const [user] = await query<UserRow & { password_hash: string }>(
@@ -66,11 +76,11 @@ function logIn(res: Response, userId: string) {
     res.cookie(TOKEN_COOKIE, signToken(userId), COOKIE_OPTIONS);
 }
 
-/** @returns the email, trimmed and in lower case as it is stored, and the password */
-function readCredentials(body: unknown): { email: string; password: string } {
-    const { email, password } = (body ?? {}) as { email?: unknown; password?: unknown };
+/** @returns the email, trimmed and in lower case as it is stored, the username, and the password */
+function readCredentials(body: unknown): { email: string; username: unknown; password: string } {
+    const { email, username, password } = (body ?? {}) as { email?: unknown; username?: unknown; password?: unknown };
     if (typeof email !== 'string' || typeof password !== 'string' || email.trim() === '') {
         throw new HttpError(400, 'An email address and a password are both required.');
     }
-    return { email: email.trim().toLowerCase(), password };
+    return { email: email.trim().toLowerCase(), username, password };
 }

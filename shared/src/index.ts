@@ -8,6 +8,8 @@
 
 export const MIN_PASSWORD_LENGTH = 8;
 
+export const DEFAULT_CASH = 100000;
+
 export const DEFAULT_LIST_NAME = 'Draft';
 
 /** the avatar images the server accepts, and how large they may be */

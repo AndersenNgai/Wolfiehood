@@ -22,10 +22,10 @@
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import authRoutes from './routes/authenticationRoutes';
-// import userRoutes from './routes/userRoutes';
+import userRoutes from './routes/userRoutes';
 import { requestLogger } from './middleware/requestLogger';
 import { errorHandler, notFound } from './middleware/errorHandlers';
-import { authenticate } from './middleware/checkLogin';
+import { checkLogin } from './middleware/checkLogin';
 
 export function createApp({ logRequests = true } = {}) {
     const app = express();
@@ -35,10 +35,7 @@ export function createApp({ logRequests = true } = {}) {
     app.use(cookieParser());
 
     app.use('/api/auth', authRoutes);
-    
-    // app.use('/api', authenticate); // WE WILL NOT USE THIS
-    // app.use('/api/users', userRoutes);
-    // app.use('/api/lists', listRoutes);
+    app.use('/api/users', checkLogin, userRoutes);
 
     app.use(notFound);
     app.use(errorHandler);

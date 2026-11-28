@@ -1,7 +1,7 @@
 /**
  * uploadAvatar.ts
  *
- * A link in the chain for exactly one route, PUT /api/users/me/avatar. JSON
+ * A link in the chain for routes that allow avatar uploads. JSON
  * cannot carry a file, so the client sends multipart/form-data instead, and
  * multer reads it. It leaves the image's bytes in req.file.buffer (memory
  * storage, since they go straight into PostgreSQL), or passes on an error if the
