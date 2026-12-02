@@ -14,7 +14,7 @@ beforeEach(async () => {
 describe('authentication and account endpoints', () => {
     it('registers an account with an avatar but does not log it in', async () => {
         const agent = request.agent(app);
-        const avatar = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a]);
+        const avatar = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
         const response = await agent
             .post('/api/auth/register')

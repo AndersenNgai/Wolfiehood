@@ -16,5 +16,6 @@ Now we need to import real market data and generate pseudorandom data.
 
 
 
+For the server, unit tests test DTOs and basic auth functions (and eventually rules.ts). Integration tests the controllers
 
 Run server unit tests: `npx vitest run --config server/tests/vitest.config.ts tests/unit` (and similar for integration)
