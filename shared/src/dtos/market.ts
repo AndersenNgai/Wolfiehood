@@ -34,5 +34,5 @@ export interface MarketSectorSummaryDTO {
 export interface MarketStockSummaryDTO {
   symbol: string;
   price: number;
-  dayChangePercent: number;
+  dayChangePercent: number | null;
 }

@@ -139,7 +139,7 @@ paths:
         '401':
           $ref: '#/components/responses/UnauthorizedError'
 
-  /marketoverview:
+  /market:
     get:
       tags: [Stocks]
       summary: Get Market Overview (use case 2.7)
@@ -806,6 +806,7 @@ components:
           type: number
         dayChangePercent:
           type: number
+          nullable: true
 
     FindStocksDTO:
       type: object
