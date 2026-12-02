@@ -20,3 +20,6 @@ export const MAX_AVATAR_BYTES = 1024 * 1024; // 1 MB
 /** ------------------------------- DTOS ---------------------------------- */
 export type { ErrorBody } from './dtos/common';
 export type { UserDTO } from './dtos/users';
+export type { MarketOverviewDTO, MarketIndexSummaryDTO, MarketSectorSummaryDTO, MarketStockSummaryDTO } from './dtos/market';
+export type { FindStocksDTO, FindStockSummaryDTO } from './dtos/find-stocks';
+export type { ResearchStockDTO } from './dtos/research-stock';

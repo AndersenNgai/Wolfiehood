@@ -2,6 +2,7 @@
 // I am separating this from find stocks (use case 2.8/2.9), which are in find-stocks.ts
 // And research stock (use case 2.10) is in research-stock.ts
 
+// The main thing
 export interface MarketOverviewDTO {
   latestCloseDate: string;
   sp500: MarketIndexSummaryDTO;        // Summary of the sp500
@@ -12,6 +13,9 @@ export interface MarketOverviewDTO {
   topLosers: MarketStockSummaryDTO[];  // SP500 only
   mostActive: MarketStockSummaryDTO[];
 }
+
+
+/** Other things that live inside the main thing */
 
 export interface MarketIndexSummaryDTO {
   dayChangePercent: number;

@@ -139,7 +139,7 @@ paths:
         '401':
           $ref: '#/components/responses/UnauthorizedError'
 
-  /markets/overview:
+  /marketoverview:
     get:
       tags: [Stocks]
       summary: Get Market Overview (use case 2.7)
@@ -194,7 +194,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/StockListDTO'
+                $ref: '#/components/schemas/FindStocksDTO'
         '400':
           description: Invalid query parameters
           content:
@@ -218,7 +218,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/StockDetailsDTO'
+                $ref: '#/components/schemas/ResearchStockDTO'
         '404':
           description: Stock symbol not found
           content:
@@ -744,49 +744,87 @@ components:
 
     MarketOverviewDTO:
       type: object
+      required: [latestCloseDate, sp500, dow, nasdaq, sectors, topGainers, topLosers, mostActive]
       properties:
         latestCloseDate:
           type: string
           format: date
-        indexes:
-          type: array
-          items:
-            type: object
-            properties:
-              name:
-                type: string
-              value:
-                type: number
-              dayChangePercent:
-                type: number
-              upCount:
-                type: integer
-              downCount:
-                type: integer
+        sp500:
+          $ref: '#/components/schemas/MarketIndexSummaryDTO'
+        dow:
+          $ref: '#/components/schemas/MarketIndexSummaryDTO'
+        nasdaq:
+          $ref: '#/components/schemas/MarketIndexSummaryDTO'
         sectors:
           type: array
           items:
-            type: object
-            properties:
-              sector:
-                type: string
-              dayChangePercent:
-                type: number
+            $ref: '#/components/schemas/MarketSectorSummaryDTO'
         topGainers:
           type: array
           items:
-            $ref: '#/components/schemas/StockSummaryDTO'
+            $ref: '#/components/schemas/MarketStockSummaryDTO'
         topLosers:
           type: array
           items:
-            $ref: '#/components/schemas/StockSummaryDTO'
+            $ref: '#/components/schemas/MarketStockSummaryDTO'
         mostActive:
           type: array
           items:
-            $ref: '#/components/schemas/StockSummaryDTO'
+            $ref: '#/components/schemas/MarketStockSummaryDTO'
 
-    StockSummaryDTO:
+    MarketIndexSummaryDTO:
       type: object
+      required: [dayChangePercent, memberCount, upCount, downCount]
+      properties:
+        dayChangePercent:
+          type: number
+        memberCount:
+          type: integer
+        upCount:
+          type: integer
+        downCount:
+          type: integer
+
+    MarketSectorSummaryDTO:
+      type: object
+      required: [name, sp500Count, dayChangePercent]
+      properties:
+        name:
+          type: string
+        sp500Count:
+          type: integer
+        dayChangePercent:
+          type: number
+
+    MarketStockSummaryDTO:
+      type: object
+      required: [symbol, price, dayChangePercent]
+      properties:
+        symbol:
+          type: string
+        price:
+          type: number
+        dayChangePercent:
+          type: number
+
+    FindStocksDTO:
+      type: object
+      required: [stocks, stockCount, page, totalPages]
+      properties:
+        stocks:
+          type: array
+          items:
+            $ref: '#/components/schemas/FindStockSummaryDTO'
+        stockCount:
+          type: integer
+        page:
+          type: integer
+        totalPages:
+          type: integer
+
+    FindStockSummaryDTO:
+      type: object
+      required: [symbol, name, sector, price, dayChangePercent, volume]
       properties:
         symbol:
           type: string
@@ -794,29 +832,57 @@ components:
           type: string
         sector:
           type: string
+          nullable: true
         price:
           type: number
+          nullable: true
         dayChangePercent:
           type: number
+          nullable: true
         volume:
-          type: integer
+          type: number
+          nullable: true
 
-    StockListDTO:
+    ResearchStockDTO:
       type: object
-      properties:
-        stocks:
-          type: array
-          items:
-            $ref: '#/components/schemas/StockSummaryDTO'
-        totalCount:
-          type: integer
-        page:
-          type: integer
-        totalPages:
-          type: integer
-
-    StockDetailsDTO:
-      type: object
+      required:
+        - symbol
+        - name
+        - exchange
+        - sector
+        - isSP500
+        - isDow
+        - isNasdaq
+        - price
+        - dayChangePercent
+        - openPrice
+        - dayHighPrice
+        - dayLowPrice
+        - volume
+        - week52high
+        - week52low
+        - averageVolume
+        - marketCap
+        - PERatio
+        - date
+        - revenue
+        - netIncome
+        - eps
+        - totalAssets
+        - liabilities
+        - equity
+        - '1W'
+        - '1M'
+        - '3M'
+        - '6M'
+        - '1Y'
+        - ratingsCount
+        - strongBuyCount
+        - buyCount
+        - holdCount
+        - sellCount
+        - strongSellCount
+        - averageTargetPrice
       properties:
         symbol:
           type: string
@@ -826,23 +892,98 @@ components:
           type: string
         sector:
           type: string
-        indexes:
-          type: array
-          items:
-            type: string
+          nullable: true
+        isSP500:
+          type: boolean
+        isDow:
+          type: boolean
+        isNasdaq:
+          type: boolean
         price:
           type: number
+          nullable: true
         dayChangePercent:
           type: number
-        statistics:
-          type: object
-        fundamentals:
-          type: object
           nullable: true
-        returns:
-          type: object
-        ratingsSummary:
-          type: object
+        openPrice:
+          type: number
+          nullable: true
+        dayHighPrice:
+          type: number
+          nullable: true
+        dayLowPrice:
+          type: number
+          nullable: true
+        volume:
+          type: number
+          nullable: true
+        week52high:
+          type: number
+          nullable: true
+        week52low:
+          type: number
+          nullable: true
+        averageVolume:
+          type: number
+          nullable: true
+        marketCap:
+          type: number
+          nullable: true
+        PERatio:
+          type: number
+          nullable: true
+        date:
+          type: string
+          format: date
+          nullable: true
+        revenue:
+          type: number
+          nullable: true
+        netIncome:
+          type: number
+          nullable: true
+        eps:
+          type: number
+          nullable: true
+        totalAssets:
+          type: number
+          nullable: true
+        liabilities:
+          type: number
+          nullable: true
+        equity:
+          type: number
+          nullable: true
+        '1W':
+          type: number
+          nullable: true
+        '1M':
+          type: number
+          nullable: true
+        '3M':
+          type: number
+          nullable: true
+        '6M':
+          type: number
+          nullable: true
+        '1Y':
+          type: number
+          nullable: true
+        ratingsCount:
+          type: integer
+        strongBuyCount:
+          type: integer
+        buyCount:
+          type: integer
+        holdCount:
+          type: integer
+        sellCount:
+          type: integer
+        strongSellCount:
+          type: integer
+        averageTargetPrice:
+          type: number
+          nullable: true
 
     TradeRequest:
       type: object
