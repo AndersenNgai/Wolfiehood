@@ -17,5 +17,6 @@ export const DEFAULT_LIST_NAME = 'Draft';
 export const AVATAR_TYPES: readonly string[] = ['image/png', 'image/jpeg', 'image/webp'];
 export const MAX_AVATAR_BYTES = 1024 * 1024; // 1 MB
 
+/** ------------------------------- DTOS ---------------------------------- */
 export type { ErrorBody } from './dtos/common';
 export type { UserDTO } from './dtos/users';
