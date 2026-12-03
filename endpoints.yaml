@@ -1,0 +1,1290 @@
+openapi: 3.0.3
+info:
+  title: CSE 316 FP API
+  description: A complete description of your REST API using the OpenAPI 3 standard, as a YAML file named openapi.yaml. Every route needs its parameters, request body, every response with its status code, reusable schemas under components, and which routes need a login. It must load without errors in the Swagger Editor, which is also a good place to write it.
+  version: 1.0.0
+servers:
+  - url: /api
+
+paths:
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Login (use case 2.2)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserDTO'
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Logout (use case 2.4)
+      responses:
+        '204':
+          description: Logged out
+
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Register (use case 2.1)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Account created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserDTO'
+        '400':
+          description: Whitespace username, invalid email, or password too short
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '409':
+          description: Email already registered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+
+  /users/me:
+    get:
+      tags: [User Settings]
+      summary: Who Am I? (use case 2.2)
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserDTO'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+    put:
+      tags: [User Settings]
+      summary: Update Account (use cases 2.3, 2.31)
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: false
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AccountUpdateRequest'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountUpdateRequest'
+      responses:
+        '200':
+          description: Account updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserDTO'
+        '400':
+          description: Invalid username, password fields, or avatar file
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /users/me/avatar:
+    get:
+      tags: [User Settings]
+      summary: Get Avatar (use case 2.3)
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Avatar image file
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/webp:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /market:
+    get:
+      tags: [Stocks]
+      summary: Get Market Overview (use case 2.7)
+      responses:
+        '200':
+          description: Market overview summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketOverviewDTO'
+
+  /stocks:
+    get:
+      tags: [Stocks]
+      summary: Find Stocks (use case 2.8, 2.9)
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: index
+          in: query
+          schema:
+            type: string
+        - name: sector
+          in: query
+          schema:
+            type: string
+        - name: type
+          in: query
+          schema:
+            type: string
+        - name: minPrice
+          in: query
+          schema:
+            type: number
+        - name: maxPrice
+          in: query
+          schema:
+            type: number
+        - name: sort
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Paginated stock results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FindStocksDTO'
+        '400':
+          description: Invalid query parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+
+  /stocks/{symbol}:
+    get:
+      tags: [Stocks]
+      summary: Research Stock (use case 2.10)
+      parameters:
+        - name: symbol
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Detailed stock data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResearchStockDTO'
+        '404':
+          description: Stock symbol not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+
+  /portfolio:
+    get:
+      tags: [Portfolio]
+      summary: Get Portfolio (use case 2.12)
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: User portfolio
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PortfolioDTO'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /portfolio/reset:
+    post:
+      tags: [Portfolio]
+      summary: Reset Portfolio (use case 2.13)
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Portfolio reset to $100,000
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PortfolioDTO'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /trades:
+    post:
+      tags: [Portfolio]
+      summary: Do Trade (use case 2.11)
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TradeRequest'
+      responses:
+        '201':
+          description: Trade filled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PortfolioDTO'
+        '400':
+          description: Insufficient cash, insufficient shares, or shares <= 0
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /lists:
+    get:
+      tags: [Lists]
+      summary: Get Lists (use case 2.19, 2.20)
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: symbol
+          in: query
+          schema:
+            type: string
+        - name: sort
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Matching recommendation lists
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ListSummaryDTO'
+    post:
+      tags: [Lists]
+      summary: Create Draft (use case 2.14)
+      security:
+        - cookieAuth: []
+      responses:
+        '201':
+          description: Empty draft created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListDetailsDTO'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /lists/{id}:
+    get:
+      tags: [Lists]
+      summary: Get List Details (use case 2.15, 2.19)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: List details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListDetailsDTO'
+        '404':
+          description: List not found or private draft
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+    put:
+      tags: [Lists]
+      summary: Update Draft / Publish List (use case 2.15)
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateListRequest'
+      responses:
+        '200':
+          description: List updated or published
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListDetailsDTO'
+        '400':
+          description: Invalid data, publishing empty list, or editing published list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+    delete:
+      tags: [Lists]
+      summary: Delete List (use case 2.18)
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: List deleted
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          description: Not list owner
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '404':
+          description: List not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+
+  /lists/{id}/duplicate:
+    post:
+      tags: [Lists]
+      summary: Clone List (use case 2.17)
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '201':
+          description: Cloned draft created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListDetailsDTO'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          description: Source list not found or inaccessible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+
+  /lists/{id}/like:
+    put:
+      tags: [Lists]
+      summary: Toggle List Like (use case 2.21)
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: List like toggled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LikeResponseDTO'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /trending:
+    get:
+      tags: [Trending]
+      summary: Get Trending Stocks (use case 2.22)
+      responses:
+        '200':
+          description: Top 25 trending stocks
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrendingStocksDTO'
+
+  /investors:
+    get:
+      tags: [Investors]
+      summary: Find Investors / Leaderboard (use case 2.28, 2.29)
+      parameters:
+        - name: username
+          in: query
+          schema:
+            type: string
+        - name: sort
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Matching investors
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestorsDTO'
+
+  /investors/{id}:
+    get:
+      tags: [Investors]
+      summary: Get Investor Profile (use case 2.30)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Public investor profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestorProfileDTO'
+        '404':
+          description: Investor not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+
+  /comments:
+    get:
+      tags: [Comments]
+      summary: Get Comments (use case 2.23, 2.24)
+      parameters:
+        - name: targetType
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [stock, list]
+        - name: targetId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Comments list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CommentDTO'
+    post:
+      tags: [Comments]
+      summary: Post Comment or Reply (use case 2.23, 2.24)
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCommentRequest'
+      responses:
+        '201':
+          description: Comment posted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommentDTO'
+        '400':
+          description: Blank comment or > 1,000 characters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /comments/{id}:
+    put:
+      tags: [Comments]
+      summary: Edit Comment (use case 2.25)
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EditCommentRequest'
+      responses:
+        '200':
+          description: Comment updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommentDTO'
+        '400':
+          description: Invalid text
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          description: Not comment author
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+    delete:
+      tags: [Comments]
+      summary: Delete Comment (use case 2.26)
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Comment deleted
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          description: Not comment author
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+
+  /comments/{id}/like:
+    put:
+      tags: [Comments]
+      summary: Toggle Comment Like (use case 2.27)
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Comment like toggled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LikeResponseDTO'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: token
+
+  responses:
+    UnauthorizedError:
+      description: Not logged in
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorDTO'
+
+  schemas:
+    ErrorDTO:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+
+    RegisterRequest:
+      type: object
+      required: [username, email, password]
+      properties:
+        username:
+          type: string
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+        avatar:
+          type: string
+          format: binary
+
+    AccountUpdateRequest:
+      type: object
+      properties:
+        username:
+          type: string
+        isSharingPortfolio:
+          type: boolean
+        currentPassword:
+          type: string
+        newPassword:
+          type: string
+          minLength: 8
+        avatar:
+          type: string
+          format: binary
+
+    UserDTO:
+      type: object
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        email:
+          type: string
+        avatarUrl:
+          type: string
+          nullable: true
+        isSharingPortfolio:
+          type: boolean
+
+    MarketOverviewDTO:
+      type: object
+      required: [latestCloseDate, sp500, dow, nasdaq, sectors, topGainers, topLosers, mostActive]
+      properties:
+        latestCloseDate:
+          type: string
+          format: date
+        sp500:
+          $ref: '#/components/schemas/MarketIndexSummaryDTO'
+        dow:
+          $ref: '#/components/schemas/MarketIndexSummaryDTO'
+        nasdaq:
+          $ref: '#/components/schemas/MarketIndexSummaryDTO'
+        sectors:
+          type: array
+          items:
+            $ref: '#/components/schemas/MarketSectorSummaryDTO'
+        topGainers:
+          type: array
+          items:
+            $ref: '#/components/schemas/MarketStockSummaryDTO'
+        topLosers:
+          type: array
+          items:
+            $ref: '#/components/schemas/MarketStockSummaryDTO'
+        mostActive:
+          type: array
+          items:
+            $ref: '#/components/schemas/MarketStockSummaryDTO'
+
+    MarketIndexSummaryDTO:
+      type: object
+      required: [dayChangePercent, memberCount, upCount, downCount]
+      properties:
+        dayChangePercent:
+          type: number
+        memberCount:
+          type: integer
+        upCount:
+          type: integer
+        downCount:
+          type: integer
+
+    MarketSectorSummaryDTO:
+      type: object
+      required: [name, sp500Count, dayChangePercent]
+      properties:
+        name:
+          type: string
+        sp500Count:
+          type: integer
+        dayChangePercent:
+          type: number
+
+    MarketStockSummaryDTO:
+      type: object
+      required: [symbol, price, dayChangePercent]
+      properties:
+        symbol:
+          type: string
+        price:
+          type: number
+        dayChangePercent:
+          type: number
+          nullable: true
+
+    FindStocksDTO:
+      type: object
+      required: [stocks, stockCount, page, totalPages]
+      properties:
+        stocks:
+          type: array
+          items:
+            $ref: '#/components/schemas/FindStockSummaryDTO'
+        stockCount:
+          type: integer
+        page:
+          type: integer
+        totalPages:
+          type: integer
+
+    FindStockSummaryDTO:
+      type: object
+      required: [symbol, name, sector, price, dayChangePercent, volume]
+      properties:
+        symbol:
+          type: string
+        name:
+          type: string
+        sector:
+          type: string
+          nullable: true
+        price:
+          type: number
+          nullable: true
+        dayChangePercent:
+          type: number
+          nullable: true
+        volume:
+          type: number
+          nullable: true
+
+    ResearchStockDTO:
+      type: object
+      required:
+        - symbol
+        - name
+        - exchange
+        - sector
+        - isSP500
+        - isDow
+        - isNasdaq
+        - price
+        - dayChangePercent
+        - openPrice
+        - dayHighPrice
+        - dayLowPrice
+        - volume
+        - week52high
+        - week52low
+        - averageVolume
+        - marketCap
+        - PERatio
+        - date
+        - revenue
+        - netIncome
+        - eps
+        - totalAssets
+        - liabilities
+        - equity
+        - '1W'
+        - '1M'
+        - '3M'
+        - '6M'
+        - '1Y'
+        - ratingsCount
+        - strongBuyCount
+        - buyCount
+        - holdCount
+        - sellCount
+        - strongSellCount
+        - averageTargetPrice
+      properties:
+        symbol:
+          type: string
+        name:
+          type: string
+        exchange:
+          type: string
+        sector:
+          type: string
+          nullable: true
+        isSP500:
+          type: boolean
+        isDow:
+          type: boolean
+        isNasdaq:
+          type: boolean
+        price:
+          type: number
+          nullable: true
+        dayChangePercent:
+          type: number
+          nullable: true
+        openPrice:
+          type: number
+          nullable: true
+        dayHighPrice:
+          type: number
+          nullable: true
+        dayLowPrice:
+          type: number
+          nullable: true
+        volume:
+          type: number
+          nullable: true
+        week52high:
+          type: number
+          nullable: true
+        week52low:
+          type: number
+          nullable: true
+        averageVolume:
+          type: number
+          nullable: true
+        marketCap:
+          type: number
+          nullable: true
+        PERatio:
+          type: number
+          nullable: true
+        date:
+          type: string
+          format: date
+          nullable: true
+        revenue:
+          type: number
+          nullable: true
+        netIncome:
+          type: number
+          nullable: true
+        eps:
+          type: number
+          nullable: true
+        totalAssets:
+          type: number
+          nullable: true
+        liabilities:
+          type: number
+          nullable: true
+        equity:
+          type: number
+          nullable: true
+        '1W':
+          type: number
+          nullable: true
+        '1M':
+          type: number
+          nullable: true
+        '3M':
+          type: number
+          nullable: true
+        '6M':
+          type: number
+          nullable: true
+        '1Y':
+          type: number
+          nullable: true
+        ratingsCount:
+          type: integer
+        strongBuyCount:
+          type: integer
+        buyCount:
+          type: integer
+        holdCount:
+          type: integer
+        sellCount:
+          type: integer
+        strongSellCount:
+          type: integer
+        averageTargetPrice:
+          type: number
+          nullable: true
+
+    TradeRequest:
+      type: object
+      required: [symbol, action, shares]
+      properties:
+        symbol:
+          type: string
+        action:
+          type: string
+          enum: [buy, sell]
+        shares:
+          type: integer
+          minimum: 1
+
+    PositionDTO:
+      type: object
+      properties:
+        symbol:
+          type: string
+        shares:
+          type: integer
+        avgCost:
+          type: number
+        price:
+          type: number
+        dayChangePercent:
+          type: number
+        value:
+          type: number
+        gainPercent:
+          type: number
+
+    TradeDTO:
+      type: object
+      properties:
+        id:
+          type: integer
+        date:
+          type: string
+          format: date
+        action:
+          type: string
+          enum: [buy, sell]
+        symbol:
+          type: string
+        shares:
+          type: integer
+        price:
+          type: number
+        total:
+          type: number
+
+    PortfolioDTO:
+      type: object
+      properties:
+        asOfDate:
+          type: string
+          format: date
+        equity:
+          type: number
+        totalReturnPercent:
+          type: number
+        cash:
+          type: number
+        holdingsValue:
+          type: number
+        positions:
+          type: array
+          items:
+            $ref: '#/components/schemas/PositionDTO'
+        trades:
+          type: array
+          items:
+            $ref: '#/components/schemas/TradeDTO'
+
+    ListItemDTO:
+      type: object
+      required: [symbol, rating]
+      properties:
+        symbol:
+          type: string
+        name:
+          type: string
+        rating:
+          type: string
+          enum: [Strong Buy, Buy, Hold, Sell, Strong Sell]
+        targetPrice:
+          type: number
+          nullable: true
+        note:
+          type: string
+          nullable: true
+
+    UpdateListRequest:
+      type: object
+      required: [published, items]
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        published:
+          type: boolean
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ListItemDTO'
+
+    ListSummaryDTO:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        ownerId:
+          type: integer
+        ownerUsername:
+          type: string
+        description:
+          type: string
+          nullable: true
+        published:
+          type: boolean
+        previewSymbols:
+          type: array
+          items:
+            type: string
+        stocksCount:
+          type: integer
+        likesCount:
+          type: integer
+        commentsCount:
+          type: integer
+        updatedAt:
+          type: string
+          format: date-time
+
+    ListDetailsDTO:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        ownerId:
+          type: integer
+        ownerUsername:
+          type: string
+        description:
+          type: string
+          nullable: true
+        published:
+          type: boolean
+        likesCount:
+          type: integer
+        liked:
+          type: boolean
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ListItemDTO'
+
+    LikeResponseDTO:
+      type: object
+      properties:
+        likesCount:
+          type: integer
+        liked:
+          type: boolean
+
+    TrendingStocksDTO:
+      type: object
+      properties:
+        stocks:
+          type: array
+          items:
+            type: object
+            properties:
+              rank:
+                type: integer
+              symbol:
+                type: string
+              score:
+                type: integer
+              opinionsCount:
+                type: integer
+              bullishCount:
+                type: integer
+              bearishCount:
+                type: integer
+              price:
+                type: number
+              dayChangePercent:
+                type: number
+
+    InvestorsDTO:
+      type: object
+      properties:
+        investors:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+              username:
+                type: string
+              avatarUrl:
+                type: string
+                nullable: true
+              totalReturnPercent:
+                type: number
+                nullable: true
+              publishedListsCount:
+                type: integer
+        totalCount:
+          type: integer
+
+    InvestorProfileDTO:
+      type: object
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        avatarUrl:
+          type: string
+          nullable: true
+        portfolioShared:
+          type: boolean
+        totalReturnPercent:
+          type: number
+          nullable: true
+        holdings:
+          type: array
+          nullable: true
+          items:
+            $ref: '#/components/schemas/PositionDTO'
+        publishedLists:
+          type: array
+          items:
+            $ref: '#/components/schemas/ListSummaryDTO'
+
+    CreateCommentRequest:
+      type: object
+      required: [targetType, targetId, text]
+      properties:
+        targetType:
+          type: string
+          enum: [stock, list]
+        targetId:
+          type: string
+        text:
+          type: string
+          maxLength: 1000
+        parentId:
+          type: integer
+          nullable: true
+
+    EditCommentRequest:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
+          maxLength: 1000
+
+    CommentDTO:
+      type: object
+      properties:
+        id:
+          type: integer
+        targetType:
+          type: string
+        targetId:
+          type: string
+        parentId:
+          type: integer
+          nullable: true
+        authorId:
+          type: integer
+        authorUsername:
+          type: string
+        authorAvatarUrl:
+          type: string
+          nullable: true
+        text:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        edited:
+          type: boolean
+        likesCount:
+          type: integer
+        liked:
+          type: boolean
+        replies:
+          type: array
+          items:
+            $ref: '#/components/schemas/CommentDTO'

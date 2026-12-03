@@ -21,11 +21,14 @@
  */
 import express from 'express';
 import cookieParser from 'cookie-parser';
-import authRoutes from './routes/authenticationRoutes';
-import userRoutes from './routes/userRoutes';
 import { requestLogger } from './middleware/requestLogger';
 import { errorHandler, notFound } from './middleware/errorHandlers';
 import { checkLogin } from './middleware/checkLogin';
+import { requireTables } from './middleware/requireTables';
+
+import authenticationRoutes from './routes/authenticationRoutes';
+import userRoutes from './routes/userRoutes';
+import marketRoutes from './routes/marketRoutes';
 
 export function createApp({ logRequests = true } = {}) {
     const app = express();
@@ -34,8 +37,9 @@ export function createApp({ logRequests = true } = {}) {
     app.use(express.json());
     app.use(cookieParser());
 
-    app.use('/api/auth', authRoutes);
-    app.use('/api/users', checkLogin, userRoutes);
+    app.use('/api/auth', requireTables('users'), authenticationRoutes);
+    app.use('/api/users', requireTables('users'), checkLogin, userRoutes);
+    app.use('/api/market', requireTables('stocks', 'prices', 'fundamentals'), marketRoutes);
 
     app.use(notFound);
     app.use(errorHandler);

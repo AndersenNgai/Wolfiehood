@@ -13,3 +13,9 @@ Now we need to import real market data and generate pseudorandom data.
 - In the terminal, run `npm run import:universe`.
 - Then run `npm run import:prices`. This loads daily stock prices from the past year. **It takes about an hour** to load all prices the first time because we are loading prices from the past year. Note that this requires your MASSIVE key.
 - Then run `npm run import:fundamentals`. You can run it before the prices, but you must import the universe first. Note that this requires your email.
+
+
+
+For the server, unit tests test DTOs and basic auth functions (and eventually rules.ts). Integration tests the controllers
+
+Run server unit tests: `npx vitest run --config server/tests/vitest.config.ts tests/unit` (and similar for integration)
