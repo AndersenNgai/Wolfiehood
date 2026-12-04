@@ -1,0 +1,12 @@
+/* Tailwind v4 is configured here (no tailwind.config.js). See vite.config.ts. */
+@import "tailwindcss";
+
+@theme {
+  --color-wolfie: #990000;        /* title bar maroon from the spec figures */
+  --color-wolfie-dark: #5c0000;
+  --color-page: #f1f0ee;          /* grey page background */
+  --color-gain: #0a7a2f;
+  --color-loss: #c0182b;
+}
+
+body { background: var(--color-page); }
