@@ -4,7 +4,7 @@
 
 // The main thing
 export interface MarketOverviewDTO {
-  latestCloseDate: string;
+  latestCloseDate: string | null;
   sp500: MarketIndexSummaryDTO;        // Summary of the sp500
   dow: MarketIndexSummaryDTO;          // And for DOW 30
   nasdaq: MarketIndexSummaryDTO;       // And for NASDAQ

@@ -27,7 +27,7 @@ export interface InvestorProfileDTO {
   id: number;
   username: string;
   avatarUrl: string | null;
-  portfolioShared: boolean;
+  isSharingPortfolio: boolean;
   totalReturnPercent: number | null; // null when isSharingPortfolio is false
   holdings: HoldingDTO[] | null; // null when isSharingPortfolio is false
   publishedLists: ListSummaryDTO[];

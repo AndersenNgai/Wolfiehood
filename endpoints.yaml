@@ -304,13 +304,23 @@ paths:
                 $ref: '#/components/schemas/ErrorDTO'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          description: Stock symbol not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
 
   /lists:
     get:
       tags: [Lists]
       summary: Get Lists (use case 2.19, 2.20)
       parameters:
-        - name: search
+        - name: title
+          in: query
+          schema:
+            type: string
+        - name: ownerUsername
           in: query
           schema:
             type: string
@@ -403,6 +413,18 @@ paths:
                 $ref: '#/components/schemas/ErrorDTO'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          description: Not list owner
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '404':
+          description: List not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
     delete:
       tags: [Lists]
       summary: Delete List (use case 2.18)
@@ -481,6 +503,12 @@ paths:
                 $ref: '#/components/schemas/LikeResponseDTO'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          description: List not found or private draft
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
 
   /trending:
     get:
@@ -559,6 +587,10 @@ paths:
           required: true
           schema:
             type: string
+        - name: sort
+          in: query
+          schema:
+            type: string
       responses:
         '200':
           description: Comments list
@@ -568,6 +600,12 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/CommentDTO'
+        '400':
+          description: Invalid targetType, targetId, or sort parameter
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
     post:
       tags: [Comments]
       summary: Post Comment or Reply (use case 2.23, 2.24)
@@ -594,6 +632,12 @@ paths:
                 $ref: '#/components/schemas/ErrorDTO'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          description: Target stock/list or parent comment not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
 
   /comments/{id}:
     put:
@@ -634,6 +678,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorDTO'
+        '404':
+          description: Comment not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
     delete:
       tags: [Comments]
       summary: Delete Comment (use case 2.26)
@@ -652,6 +702,12 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '403':
           description: Not comment author
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '404':
+          description: Comment not found
           content:
             application/json:
               schema:
@@ -678,6 +734,12 @@ paths:
                 $ref: '#/components/schemas/LikeResponseDTO'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          description: Comment not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
 
 components:
   securitySchemes:
@@ -766,6 +828,7 @@ components:
         latestCloseDate:
           type: string
           format: date
+          nullable: true
         sp500:
           $ref: '#/components/schemas/MarketIndexSummaryDTO'
         dow:
@@ -1120,7 +1183,7 @@ components:
       type: object
       required: [published, items]
       properties:
-        name:
+        title:
           type: string
         description:
           type: string
@@ -1273,7 +1336,7 @@ components:
 
     InvestorProfileDTO:
       type: object
-      required: [id, username, avatarUrl, portfolioShared, totalReturnPercent, holdings, publishedLists]
+      required: [id, username, avatarUrl, isSharingPortfolio, totalReturnPercent, holdings, publishedLists]
       properties:
         id:
           type: integer
@@ -1282,7 +1345,7 @@ components:
         avatarUrl:
           type: string
           nullable: true
-        portfolioShared:
+        isSharingPortfolio:
           type: boolean
         totalReturnPercent:
           type: number
