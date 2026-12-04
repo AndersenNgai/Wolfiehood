@@ -1,5 +1,14 @@
 // Use cases 2.12/13
 
+export interface PortfolioDTO {
+  asOfDate: string | null;
+  equity: number;
+  totalReturnPercent: number;
+  cash: number;
+  holdingsValue: number;
+  holdings: HoldingDTO[];
+}
+
 export interface HoldingDTO {
   symbol: string;
   shares: number;
@@ -8,13 +17,4 @@ export interface HoldingDTO {
   dayChangePercent: number | null;
   value: number | null;
   gainPercent: number | null;
-}
-
-export interface PortfolioDTO {
-  asOfDate: string | null;
-  equity: number;
-  totalReturnPercent: number;
-  cash: number;
-  holdingsValue: number;
-  holdings: HoldingDTO[];
 }
