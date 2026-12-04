@@ -2,6 +2,13 @@
 
 export type TradeAction = 'BUY' | 'SELL';
 
+export interface TradesDTO {
+  trades: TradeTransactionDTO[];
+  totalCount: number;
+  page: number;
+  totalPages: number;
+}
+
 export interface TradeTransactionDTO {
   id: number;
   date: string; // YYYY-MM-DD
@@ -10,11 +17,4 @@ export interface TradeTransactionDTO {
   shares: number;
   price: number | null;
   total: number | null;
-}
-
-export interface TradesDTO {
-  trades: TradeTransactionDTO[];
-  totalCount: number;
-  page: number;
-  totalPages: number;
 }
