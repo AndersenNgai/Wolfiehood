@@ -29,6 +29,8 @@ import { requireTables } from './middleware/requireTables';
 import authenticationRoutes from './routes/authenticationRoutes';
 import userRoutes from './routes/userRoutes';
 import marketRoutes from './routes/marketRoutes';
+import findStocksRoutes from './routes/findStocksRoutes';
+import researchStockRoutes from './routes/researchStockRoutes';
 
 export function createApp({ logRequests = true } = {}) {
     const app = express();
@@ -40,6 +42,8 @@ export function createApp({ logRequests = true } = {}) {
     app.use('/api/auth', requireTables('users'), authenticationRoutes);
     app.use('/api/users', requireTables('users'), checkLogin, userRoutes);
     app.use('/api/market', requireTables('stocks', 'prices', 'fundamentals'), marketRoutes);
+    app.use('/api/stocks', requireTables('stocks', 'prices'), findStocksRoutes);
+    app.use('/api/stocks', requireTables('stocks', 'prices', 'fundamentals', 'lists', 'list_items'), researchStockRoutes);
 
     app.use(notFound);
     app.use(errorHandler);
