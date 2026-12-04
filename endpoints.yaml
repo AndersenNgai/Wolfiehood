@@ -259,8 +259,27 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
 
   /trades:
+    get:
+      tags: [Trades]
+      summary: Get Trade History (use case 2.12)
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Paged user trade history
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TradesDTO'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
     post:
-      tags: [Portfolio]
+      tags: [Trades]
       summary: Do Trade (use case 2.11)
       security:
         - cookieAuth: []
@@ -276,7 +295,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PortfolioDTO'
+                $ref: '#/components/schemas/TradeTransactionDTO'
         '400':
           description: Insufficient cash, insufficient shares, or shares <= 0
           content:
@@ -309,13 +328,11 @@ paths:
             type: integer
       responses:
         '200':
-          description: Matching recommendation lists
+          description: Paginated recommendation lists
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/ListSummaryDTO'
+                $ref: '#/components/schemas/ListsDTO'
     post:
       tags: [Lists]
       summary: Create Draft (use case 2.14)
@@ -496,7 +513,7 @@ paths:
             type: integer
       responses:
         '200':
-          description: Matching investors
+          description: Paginated matching investors
           content:
             application/json:
               schema:
@@ -529,14 +546,14 @@ paths:
   /comments:
     get:
       tags: [Comments]
-      summary: Get Comments (use case 2.23, 2.24)
+      summary: Get Comments (use cases 2.23–2.27)
       parameters:
         - name: targetType
           in: query
           required: true
           schema:
             type: string
-            enum: [stock, list]
+            enum: [STOCK, LIST]
         - name: targetId
           in: query
           required: true
@@ -994,13 +1011,14 @@ components:
           type: string
         action:
           type: string
-          enum: [buy, sell]
+          enum: [BUY, SELL]
         shares:
           type: integer
           minimum: 1
 
-    PositionDTO:
+    HoldingDTO:
       type: object
+      required: [symbol, shares, avgCost, price, dayChangePercent, value, gainPercent]
       properties:
         symbol:
           type: string
@@ -1010,39 +1028,25 @@ components:
           type: number
         price:
           type: number
+          nullable: true
         dayChangePercent:
           type: number
+          nullable: true
         value:
           type: number
+          nullable: true
         gainPercent:
           type: number
-
-    TradeDTO:
-      type: object
-      properties:
-        id:
-          type: integer
-        date:
-          type: string
-          format: date
-        action:
-          type: string
-          enum: [buy, sell]
-        symbol:
-          type: string
-        shares:
-          type: integer
-        price:
-          type: number
-        total:
-          type: number
+          nullable: true
 
     PortfolioDTO:
       type: object
+      required: [asOfDate, equity, totalReturnPercent, cash, holdingsValue, holdings]
       properties:
         asOfDate:
           type: string
           format: date
+          nullable: true
         equity:
           type: number
         totalReturnPercent:
@@ -1051,18 +1055,52 @@ components:
           type: number
         holdingsValue:
           type: number
-        positions:
+        holdings:
           type: array
           items:
-            $ref: '#/components/schemas/PositionDTO'
+            $ref: '#/components/schemas/HoldingDTO'
+
+    TradeTransactionDTO:
+      type: object
+      required: [id, date, action, symbol, shares, price, total]
+      properties:
+        id:
+          type: integer
+        date:
+          type: string
+          format: date
+        action:
+          type: string
+          enum: [BUY, SELL]
+        symbol:
+          type: string
+        shares:
+          type: integer
+        price:
+          type: number
+          nullable: true
+        total:
+          type: number
+          nullable: true
+
+    TradesDTO:
+      type: object
+      required: [trades, totalCount, page, totalPages]
+      properties:
         trades:
           type: array
           items:
-            $ref: '#/components/schemas/TradeDTO'
+            $ref: '#/components/schemas/TradeTransactionDTO'
+        totalCount:
+          type: integer
+        page:
+          type: integer
+        totalPages:
+          type: integer
 
     ListItemDTO:
       type: object
-      required: [symbol, rating]
+      required: [symbol, name, rating, targetPrice, note]
       properties:
         symbol:
           type: string
@@ -1070,7 +1108,7 @@ components:
           type: string
         rating:
           type: string
-          enum: [Strong Buy, Buy, Hold, Sell, Strong Sell]
+          enum: [STRONGBUY, BUY, HOLD, SELL, STRONGSELL]
         targetPrice:
           type: number
           nullable: true
@@ -1096,6 +1134,7 @@ components:
 
     ListSummaryDTO:
       type: object
+      required: [id, title, ownerId, ownerUsername, description, published, previewSymbols, stocksCount, likesCount, commentsCount, updatedAt]
       properties:
         id:
           type: integer
@@ -1124,8 +1163,24 @@ components:
           type: string
           format: date-time
 
+    ListsDTO:
+      type: object
+      required: [lists, totalCount, page, totalPages]
+      properties:
+        lists:
+          type: array
+          items:
+            $ref: '#/components/schemas/ListSummaryDTO'
+        totalCount:
+          type: integer
+        page:
+          type: integer
+        totalPages:
+          type: integer
+
     ListDetailsDTO:
       type: object
+      required: [id, title, ownerId, ownerUsername, description, published, likesCount, liked, items]
       properties:
         id:
           type: integer
@@ -1151,6 +1206,7 @@ components:
 
     LikeResponseDTO:
       type: object
+      required: [likesCount, liked]
       properties:
         likesCount:
           type: integer
@@ -1159,11 +1215,13 @@ components:
 
     TrendingStocksDTO:
       type: object
+      required: [stocks]
       properties:
         stocks:
           type: array
           items:
             type: object
+            required: [rank, symbol, score, opinionsCount, bullishCount, bearishCount, price, dayChangePercent]
             properties:
               rank:
                 type: integer
@@ -1179,16 +1237,20 @@ components:
                 type: integer
               price:
                 type: number
+                nullable: true
               dayChangePercent:
                 type: number
+                nullable: true
 
     InvestorsDTO:
       type: object
+      required: [investors, totalCount, page, totalPages]
       properties:
         investors:
           type: array
           items:
             type: object
+            required: [id, username, avatarUrl, totalReturnPercent, publishedListsCount]
             properties:
               id:
                 type: integer
@@ -1204,9 +1266,14 @@ components:
                 type: integer
         totalCount:
           type: integer
+        page:
+          type: integer
+        totalPages:
+          type: integer
 
     InvestorProfileDTO:
       type: object
+      required: [id, username, avatarUrl, portfolioShared, totalReturnPercent, holdings, publishedLists]
       properties:
         id:
           type: integer
@@ -1224,7 +1291,7 @@ components:
           type: array
           nullable: true
           items:
-            $ref: '#/components/schemas/PositionDTO'
+            $ref: '#/components/schemas/HoldingDTO'
         publishedLists:
           type: array
           items:
@@ -1236,7 +1303,7 @@ components:
       properties:
         targetType:
           type: string
-          enum: [stock, list]
+          enum: [STOCK, LIST]
         targetId:
           type: string
         text:
@@ -1256,11 +1323,13 @@ components:
 
     CommentDTO:
       type: object
+      required: [id, targetType, targetId, parentId, authorId, authorUsername, authorAvatarUrl, text, createdAt, edited, likesCount, liked, replies]
       properties:
         id:
           type: integer
         targetType:
           type: string
+          enum: [STOCK, LIST]
         targetId:
           type: string
         parentId:
