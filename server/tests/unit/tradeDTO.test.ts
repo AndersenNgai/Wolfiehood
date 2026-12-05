@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toTradeTransactionDTO, type TradeTransactionRow } from '../../src/mappers/tradesMapper';
+import { toTradeTransactionDTO, toTradesDTO, type TradeTransactionRow } from '../../src/mappers/tradesMapper';
 
 describe('toTradeTransactionDTO', () => {
     it('maps a database trade row into the TradeTransactionDTO', () => {
@@ -50,5 +50,27 @@ describe('toTradeTransactionDTO', () => {
         };
 
         expect(() => toTradeTransactionDTO(row)).toThrow('Expected a finite database number');
+    });
+
+    it('maps a page of history and its count metadata into TradesDTO', () => {
+        const row: TradeTransactionRow = {
+            id: 'b3849ad0-0000-4000-8000-123456789abc',
+            trade_date: '2026-06-02',
+            action: 'SELL',
+            symbol: 'AAA',
+            shares: '2',
+            price: '25.5',
+            total: '51',
+        };
+
+        expect(toTradesDTO({ trades: [row], totalCount: '26', page: 2, totalPages: 2 })).toEqual({
+            trades: [{
+                id: row.id, date: '2026-06-02', action: 'SELL', symbol: 'AAA',
+                shares: 2, price: 25.5, total: 51,
+            }],
+            totalCount: 26,
+            page: 2,
+            totalPages: 2,
+        });
     });
 });

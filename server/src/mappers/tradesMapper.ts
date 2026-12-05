@@ -1,4 +1,4 @@
-import type { TradeTransactionDTO } from '@wolfiehood/shared';
+import type { TradeTransactionDTO, TradesDTO } from '@wolfiehood/shared';
 
 type SqlNumber = number | string;
 
@@ -10,6 +10,22 @@ export interface TradeTransactionRow {
     shares: SqlNumber;
     price: SqlNumber | null;
     total: SqlNumber | null;
+}
+
+export interface TradesData {
+    trades: TradeTransactionRow[];
+    totalCount: SqlNumber;
+    page: number;
+    totalPages: number;
+}
+
+export function toTradesDTO(data: TradesData): TradesDTO {
+    return {
+        trades: data.trades.map(toTradeTransactionDTO),
+        totalCount: toNumber(data.totalCount),
+        page: data.page,
+        totalPages: data.totalPages,
+    };
 }
 
 export function toTradeTransactionDTO(row: TradeTransactionRow): TradeTransactionDTO {

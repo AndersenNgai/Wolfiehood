@@ -133,3 +133,51 @@ describe('POST /api/trades', () => {
         expect(response.body.error).toContain('closing price');
     });
 });
+
+describe('GET /api/trades', () => {
+    it('returns only the logged-in user’s trades in newest-first pages', async () => {
+        const agent = await createLoggedInAgent();
+        await addStock();
+        const [user] = await query<{ id: string }>(
+            `SELECT id FROM users WHERE email = 'trader@example.com'`
+        );
+
+        for (let index = 1; index <= 27; index++) {
+            const date = new Date(Date.UTC(2026, 0, index)).toISOString().slice(0, 10);
+            await query(`
+                INSERT INTO trades (user_id, symbol, type, shares, price, executed_at)
+                VALUES ($1, 'AAA', 'BUY', $2, 10, $3::date)
+            `, [user.id, index, date]);
+        }
+
+        await request(app).post('/api/auth/register').send({
+            email: 'another@example.com', username: 'Another', password: 'password-123',
+        }).expect(201);
+        const [anotherUser] = await query<{ id: string }>(
+            `SELECT id FROM users WHERE email = 'another@example.com'`
+        );
+        await query(`
+            INSERT INTO trades (user_id, symbol, type, shares, price, executed_at)
+            VALUES ($1, 'AAA', 'SELL', 99, 10, '2026-02-01'::date)
+        `, [anotherUser.id]);
+
+        const firstPage = await agent.get('/api/trades').expect(200);
+        expect(firstPage.body.totalCount).toBe(27);
+        expect(firstPage.body.page).toBe(1);
+        expect(firstPage.body.totalPages).toBe(2);
+        expect(firstPage.body.trades).toHaveLength(25);
+        expect(firstPage.body.trades[0]).toMatchObject({
+            date: '2026-01-27', action: 'BUY', symbol: 'AAA', shares: 27, price: 10, total: 270,
+        });
+
+        const secondPage = await agent.get('/api/trades?page=2').expect(200);
+        expect(secondPage.body.trades.map((trade: { shares: number }) => trade.shares)).toEqual([2, 1]);
+    });
+
+    it('requires login and rejects an invalid page number', async () => {
+        await request(app).get('/api/trades').expect(401);
+        const agent = await createLoggedInAgent();
+        await agent.get('/api/trades?page=0').expect(400);
+        await agent.get('/api/trades?page=1.5').expect(400);
+    });
+});

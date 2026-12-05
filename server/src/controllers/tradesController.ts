@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
-import type { TradeAction, TradeTransactionDTO } from '@wolfiehood/shared';
+import type { TradeAction, TradeTransactionDTO, TradesDTO } from '@wolfiehood/shared';
 import { withTransaction } from '../dataHandler';
-import { toTradeTransactionDTO, type TradeTransactionRow } from '../mappers/tradesMapper';
+import { toTradeTransactionDTO, toTradesDTO, type TradeTransactionRow } from '../mappers/tradesMapper';
 import { currentUserId } from '../middleware/checkLogin';
 import { HttpError } from '../middleware/errorHandlers';
 
@@ -23,6 +23,12 @@ interface TotalRow {
 interface UpdatedRow {
     updated: boolean;
 }
+
+interface CountRow {
+    total_count: string;
+}
+
+const TRADE_PAGE_SIZE = 25;
 
 /** POST /api/trades */
 export async function executeTrade(req: Request, res: Response<TradeTransactionDTO>) {
@@ -112,6 +118,57 @@ export async function executeTrade(req: Request, res: Response<TradeTransactionD
     });
 
     res.status(201).json(toTradeTransactionDTO(trade));
+}
+
+// GET /api/trades?page=67
+// This returns the history of user's trades (appears on portfolio page underneath their portfolio)
+export async function getTradeHistory(req: Request, res: Response<TradesDTO>) {
+    const userId = currentUserId(req);
+    const page = readTradeHistoryPage(req.query.page);
+    const offset = (page - 1) * TRADE_PAGE_SIZE;
+
+    const result = await withTransaction(async (client) => {
+        await client.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY');
+
+        const [user] = (await client.query<{ id: string }>(
+            'SELECT id FROM users WHERE id = $1', [userId]
+        )).rows;
+        if (!user) throw new HttpError(401, 'Your login has expired. Please log in again.');
+
+        const [count] = (await client.query<CountRow>(
+            'SELECT COUNT(*)::text AS total_count FROM trades WHERE user_id = $1', [userId]
+        )).rows;
+        const totalCount = Number(count.total_count);
+        const totalPages = Math.ceil(totalCount / TRADE_PAGE_SIZE);
+        const trades = (await client.query<TradeTransactionRow>(`
+            SELECT
+                id::text AS id,
+                executed_at::date::text AS trade_date,
+                type AS action,
+                symbol,
+                shares,
+                price,
+                shares * price AS total
+            FROM trades
+            WHERE user_id = $1
+            ORDER BY executed_at DESC, id DESC
+            LIMIT $2 OFFSET $3
+        `, [userId, TRADE_PAGE_SIZE, offset])).rows;
+
+        return { trades, totalCount, page, totalPages };
+    });
+
+    res.status(200).json(toTradesDTO(result));
+}
+
+function readTradeHistoryPage(value: unknown): number {
+    if (value === undefined) return 1;
+    if (typeof value !== 'string' || !/^\d+$/.test(value)
+        || !Number.isSafeInteger(Number(value)) || Number(value) < 1
+        || Number(value) > Math.floor(Number.MAX_SAFE_INTEGER / TRADE_PAGE_SIZE)) {
+        throw new HttpError(400, 'page must be a positive integer.');
+    }
+    return Number(value);
 }
 
 function readTradeRequest(body: unknown): { symbol: string; action: TradeAction; shares: number } {
