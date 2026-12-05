@@ -202,6 +202,34 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorDTO'
 
+  /users/{id}/avatar:
+    get:
+      tags: [Users]
+      summary: Get a public user's avatar
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Avatar image
+          content:
+            image/png:
+              schema: { type: string, format: binary }
+            image/jpeg:
+              schema: { type: string, format: binary }
+            image/webp:
+              schema: { type: string, format: binary }
+        '404':
+          description: Avatar not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+
   /stocks/{symbol}:
     get:
       tags: [Stocks]
@@ -564,7 +592,8 @@ paths:
           in: path
           required: true
           schema:
-            type: integer
+            type: string
+            format: uuid
       responses:
         '200':
           description: Public investor profile
@@ -605,9 +634,7 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/CommentDTO'
+                $ref: '#/components/schemas/CommentsDTO'
         '400':
           description: Invalid targetType, targetId, or sort parameter
           content:
@@ -658,7 +685,8 @@ paths:
           in: path
           required: true
           schema:
-            type: integer
+            type: string
+            format: uuid
       requestBody:
         required: true
         content:
@@ -702,7 +730,8 @@ paths:
           in: path
           required: true
           schema:
-            type: integer
+            type: string
+            format: uuid
       responses:
         '204':
           description: Comment deleted
@@ -732,7 +761,8 @@ paths:
           in: path
           required: true
           schema:
-            type: integer
+            type: string
+            format: uuid
       responses:
         '200':
           description: Comment like toggled
@@ -1326,7 +1356,8 @@ components:
             required: [id, username, avatarUrl, totalReturnPercent, publishedListsCount]
             properties:
               id:
-                type: integer
+                type: string
+                format: uuid
               username:
                 type: string
               avatarUrl:
@@ -1349,7 +1380,8 @@ components:
       required: [id, username, avatarUrl, isSharingPortfolio, totalReturnPercent, holdings, publishedLists]
       properties:
         id:
-          type: integer
+          type: string
+          format: uuid
         username:
           type: string
         avatarUrl:
@@ -1383,7 +1415,8 @@ components:
           type: string
           maxLength: 1000
         parentId:
-          type: integer
+          type: string
+          format: uuid
           nullable: true
 
     EditCommentRequest:
@@ -1394,22 +1427,36 @@ components:
           type: string
           maxLength: 1000
 
+    CommentsDTO:
+      type: object
+      required: [count, comments]
+      properties:
+        count:
+          type: integer
+        comments:
+          type: array
+          items:
+            $ref: '#/components/schemas/CommentDTO'
+
     CommentDTO:
       type: object
       required: [id, targetType, targetId, parentId, authorId, authorUsername, authorAvatarUrl, text, createdAt, edited, likesCount, liked, replies]
       properties:
         id:
-          type: integer
+          type: string
+          format: uuid
         targetType:
           type: string
           enum: [STOCK, LIST]
         targetId:
           type: string
         parentId:
-          type: integer
+          type: string
+          format: uuid
           nullable: true
         authorId:
-          type: integer
+          type: string
+          format: uuid
         authorUsername:
           type: string
         authorAvatarUrl:

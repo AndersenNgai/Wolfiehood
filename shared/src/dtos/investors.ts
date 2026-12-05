@@ -13,7 +13,7 @@ export interface InvestorsDTO {
 }
 
 export interface InvestorSummaryDTO {
-  id: number;
+  id: string;
   username: string;
   avatarUrl: string | null;
   totalReturnPercent: number | null; // null when isSharingPortfolio is false
@@ -24,7 +24,7 @@ export interface InvestorSummaryDTO {
 /** You click on an investor */
 
 export interface InvestorProfileDTO {
-  id: number;
+  id: string;
   username: string;
   avatarUrl: string | null;
   isSharingPortfolio: boolean;
