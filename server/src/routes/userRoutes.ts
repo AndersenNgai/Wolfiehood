@@ -3,14 +3,15 @@
 // Like changing passwords, toggling your portfolio sharing status...
 
 import { Router } from 'express';
-import { getMe, getAvatar, updateAccount } from '../controllers/userController';
+import { getMe, getAvatar, getAvatarById, updateAccount } from '../controllers/userController';
 import { uploadAvatar } from '../middleware/uploadAvatar';
+import { enforceLogin } from '../middleware/checkLogin';
 
 const router = Router();
 
-// Every single route here requires you to be logged in. This is enforced in app.ts
-router.get('/me', getMe)
-router.get('/me/avatar', getAvatar);
-router.put('/me', uploadAvatar, updateAccount);
+router.get('/me', enforceLogin, getMe);
+router.get('/me/avatar', enforceLogin, getAvatar); // See your own avatar (requires login)
+router.get('/:id/avatar', getAvatarById); // See anyone's avatar
+router.put('/me', enforceLogin, uploadAvatar, updateAccount);
 
 export default router;

@@ -29,4 +29,4 @@ export type { ListsDTO, ListSummaryDTO, ListDetailsDTO, ListItemDTO, StockRating
 export type { TrendingStocksDTO, TrendingStockItemDTO } from './dtos/trending';
 export type { InvestorsDTO, InvestorSummaryDTO, InvestorProfileDTO } from './dtos/investors';
 export type { LikeResponseDTO } from './dtos/likes';
-export type { CommentDTO, CommentTargetType } from './dtos/comments';
+export type { CommentsDTO, CommentDTO, CommentTargetType } from './dtos/comments';

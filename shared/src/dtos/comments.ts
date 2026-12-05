@@ -2,12 +2,17 @@
 
 export type CommentTargetType = 'STOCK' | 'LIST';
 
+export interface CommentsDTO {
+  count: number;
+  comments: CommentDTO[]; // Only the parent comments
+}
+
 export interface CommentDTO {
-  id: number;
+  id: string;
   targetType: CommentTargetType;
   targetId: string;
-  parentId: number | null;
-  authorId: number;
+  parentId: string | null;
+  authorId: string;
   authorUsername: string;
   authorAvatarUrl: string | null;
   text: string;
@@ -15,5 +20,5 @@ export interface CommentDTO {
   edited: boolean;
   likesCount: number;
   liked: boolean;
-  replies: CommentDTO[];
+  replies: CommentDTO[]; // Note: A reply must have replies = []. Only one layer of nesting allowed.
 }
