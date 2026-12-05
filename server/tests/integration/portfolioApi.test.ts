@@ -91,3 +91,71 @@ describe('GET /api/portfolio', () => {
         await request(app).get('/api/portfolio').expect(401);
     });
 });
+
+describe('POST /api/portfolio/reset', () => {
+    it('restores cash and removes the user’s holdings and trades without changing lists, comments, or likes', async () => {
+        const agent = await createLoggedInAgent();
+        await addStock('AAA');
+        await addPrice('AAA', '2026-06-02', 25);
+        const [user] = await query<{ id: string }>(
+            `SELECT id FROM users WHERE email = 'portfolio@example.com'`
+        );
+        await query('UPDATE users SET cash = 1234 WHERE id = $1', [user.id]);
+        await query('INSERT INTO holdings (user_id, symbol, shares, average_cost) VALUES ($1, $2, 4, 20)', [user.id, 'AAA']);
+        await query(`
+            INSERT INTO trades (user_id, symbol, type, shares, price)
+            VALUES ($1, 'AAA', 'BUY', 4, 20)
+        `, [user.id]);
+
+        const [list] = await query<{ id: string }>(
+            `INSERT INTO lists (user_id, title) VALUES ($1, 'Keep this list') RETURNING id`, [user.id]
+        );
+        await query(`
+            INSERT INTO list_items (list_id, symbol, rating, target_price, position)
+            VALUES ($1, 'AAA', 1, 30, 0)
+        `, [list.id]);
+        const [comment] = await query<{ id: string }>(`
+            INSERT INTO comments (user_id, list_id, content)
+            VALUES ($1, $2, 'Keep this comment') RETURNING id
+        `, [user.id, list.id]);
+        await query('INSERT INTO list_likes (user_id, list_id) VALUES ($1, $2)', [user.id, list.id]);
+        await query('INSERT INTO comment_likes (user_id, comment_id) VALUES ($1, $2)', [user.id, comment.id]);
+
+        const response = await agent.post('/api/portfolio/reset').expect(200);
+        expect(response.body).toEqual({
+            asOfDate: '2026-06-02',
+            equity: 100000,
+            totalReturnPercent: 0,
+            cash: 100000,
+            holdingsValue: 0,
+            holdings: [],
+        });
+
+        const [resetAccount] = await query<{ cash: string }>(
+            'SELECT cash::text AS cash FROM users WHERE id = $1', [user.id]
+        );
+        expect(Number(resetAccount.cash)).toBe(100000);
+        expect(await query('SELECT 1 FROM holdings WHERE user_id = $1', [user.id])).toHaveLength(0);
+        expect(await query('SELECT 1 FROM trades WHERE user_id = $1', [user.id])).toHaveLength(0);
+
+        const [preserved] = await query<{
+            lists: string;
+            list_items: string;
+            comments: string;
+            list_likes: string;
+            comment_likes: string;
+        }>(`
+            SELECT
+                (SELECT COUNT(*)::text FROM lists WHERE id = $1) AS lists,
+                (SELECT COUNT(*)::text FROM list_items WHERE list_id = $1) AS list_items,
+                (SELECT COUNT(*)::text FROM comments WHERE id = $2) AS comments,
+                (SELECT COUNT(*)::text FROM list_likes WHERE list_id = $1) AS list_likes,
+                (SELECT COUNT(*)::text FROM comment_likes WHERE comment_id = $2) AS comment_likes
+        `, [list.id, comment.id]);
+        expect(preserved).toEqual({ lists: '1', list_items: '1', comments: '1', list_likes: '1', comment_likes: '1' });
+    });
+
+    it('requires login', async () => {
+        await request(app).post('/api/portfolio/reset').expect(401);
+    });
+});
