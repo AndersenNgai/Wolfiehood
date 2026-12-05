@@ -339,6 +339,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ListsDTO'
+        '400':
+          description: Invalid page or sort option
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
     post:
       tags: [Lists]
       summary: Create Draft (use case 2.14)
@@ -363,7 +369,8 @@ paths:
           in: path
           required: true
           schema:
-            type: integer
+            type: string
+            format: uuid
       responses:
         '200':
           description: List details
@@ -387,7 +394,8 @@ paths:
           in: path
           required: true
           schema:
-            type: integer
+            type: string
+            format: uuid
       requestBody:
         required: true
         content:
@@ -431,7 +439,8 @@ paths:
           in: path
           required: true
           schema:
-            type: integer
+            type: string
+            format: uuid
       responses:
         '204':
           description: List deleted
@@ -461,7 +470,8 @@ paths:
           in: path
           required: true
           schema:
-            type: integer
+            type: string
+            format: uuid
       responses:
         '201':
           description: Cloned draft created
@@ -490,7 +500,8 @@ paths:
           in: path
           required: true
           schema:
-            type: integer
+            type: string
+            format: uuid
       responses:
         '200':
           description: List like state toggled
@@ -1195,11 +1206,13 @@ components:
       required: [id, title, ownerId, ownerUsername, description, published, previewSymbols, stocksCount, likesCount, commentsCount, updatedAt]
       properties:
         id:
-          type: integer
+          type: string
+          format: uuid
         title:
           type: string
         ownerId:
-          type: integer
+          type: string
+          format: uuid
         ownerUsername:
           type: string
         description:
@@ -1241,11 +1254,13 @@ components:
       required: [id, title, ownerId, ownerUsername, description, published, likesCount, liked, items]
       properties:
         id:
-          type: integer
+          type: string
+          format: uuid
         title:
           type: string
         ownerId:
-          type: integer
+          type: string
+          format: uuid
         ownerUsername:
           type: string
         description:

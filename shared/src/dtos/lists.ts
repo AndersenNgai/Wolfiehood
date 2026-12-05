@@ -11,9 +11,9 @@ export interface ListsDTO {
   totalPages: number;
 }
 export interface ListSummaryDTO {
-  id: number;
+  id: string;
   title: string;
-  ownerId: number;
+  ownerId: string;
   ownerUsername: string;
   description: string | null;
   published: boolean;
@@ -30,9 +30,9 @@ export interface ListSummaryDTO {
 /** You look inside a single list */
 
 export interface ListDetailsDTO {
-  id: number;
+  id: string;
   title: string;
-  ownerId: number;
+  ownerId: string;
   ownerUsername: string;
   description: string | null;
   published: boolean;

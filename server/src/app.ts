@@ -23,7 +23,7 @@ import express from 'express';
 import cookieParser from 'cookie-parser';
 import { requestLogger } from './middleware/requestLogger';
 import { errorHandler, notFound } from './middleware/errorHandlers';
-import { checkLogin } from './middleware/checkLogin';
+import { enforceLogin } from './middleware/checkLogin';
 import { requireTables } from './middleware/requireTables';
 
 import authenticationRoutes from './routes/authenticationRoutes';
@@ -33,6 +33,7 @@ import findStocksRoutes from './routes/findStocksRoutes';
 import researchStockRoutes from './routes/researchStockRoutes';
 import tradeRoutes from './routes/tradeRoutes';
 import portfolioRoutes from './routes/portfolioRoutes';
+import listRoutes from './routes/listRoutes';
 
 export function createApp({ logRequests = true } = {}) {
     const app = express();
@@ -42,12 +43,13 @@ export function createApp({ logRequests = true } = {}) {
     app.use(cookieParser());
 
     app.use('/api/auth', requireTables('users'), authenticationRoutes);
-    app.use('/api/users', requireTables('users'), checkLogin, userRoutes);
+    app.use('/api/users', requireTables('users'), enforceLogin, userRoutes);
     app.use('/api/market', requireTables('stocks', 'prices', 'fundamentals'), marketRoutes);
     app.use('/api/stocks', requireTables('stocks', 'prices'), findStocksRoutes);
     app.use('/api/stocks', requireTables('stocks', 'prices', 'fundamentals', 'lists', 'list_items'), researchStockRoutes);
-    app.use('/api/portfolio', requireTables('users', 'holdings', 'prices'), checkLogin, portfolioRoutes);
-    app.use('/api/trades', requireTables('users', 'trades'), checkLogin, tradeRoutes);
+    app.use('/api/portfolio', requireTables('users', 'holdings', 'prices'), enforceLogin, portfolioRoutes);
+    app.use('/api/trades', requireTables('users', 'trades'), enforceLogin, tradeRoutes);
+    app.use('/api/lists', requireTables('users', 'lists', 'list_items', 'stocks', 'comments', 'list_likes', 'comment_likes'), listRoutes);
 
     app.use(notFound);
     app.use(errorHandler);
