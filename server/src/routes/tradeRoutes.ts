@@ -1,5 +1,7 @@
 import { Router } from 'express';
-import { executeTrade } from '../controllers/tradesController';
+import { executeTrade, getTradeHistory } from '../controllers/tradesController';
+import { requireTables } from '../middleware/requireTables';
 const router = Router();
-router.post('/', executeTrade);
+router.get('/', getTradeHistory);
+router.post('/', requireTables('stocks', 'prices', 'holdings'), executeTrade);
 export default router;
