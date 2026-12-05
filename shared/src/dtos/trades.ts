@@ -10,7 +10,7 @@ export interface TradesDTO {
 }
 
 export interface TradeTransactionDTO {
-  id: number;
+  id: string;
   date: string; // YYYY-MM-DD
   action: TradeAction;
   symbol: string;

@@ -31,6 +31,7 @@ import userRoutes from './routes/userRoutes';
 import marketRoutes from './routes/marketRoutes';
 import findStocksRoutes from './routes/findStocksRoutes';
 import researchStockRoutes from './routes/researchStockRoutes';
+import tradeRoutes from './routes/tradeRoutes';
 
 export function createApp({ logRequests = true } = {}) {
     const app = express();
@@ -44,6 +45,7 @@ export function createApp({ logRequests = true } = {}) {
     app.use('/api/market', requireTables('stocks', 'prices', 'fundamentals'), marketRoutes);
     app.use('/api/stocks', requireTables('stocks', 'prices'), findStocksRoutes);
     app.use('/api/stocks', requireTables('stocks', 'prices', 'fundamentals', 'lists', 'list_items'), researchStockRoutes);
+    app.use('/api/trades', requireTables('users', 'stocks', 'prices', 'holdings', 'trades'), checkLogin, tradeRoutes);
 
     app.use(notFound);
     app.use(errorHandler);

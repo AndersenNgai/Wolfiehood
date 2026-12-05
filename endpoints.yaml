@@ -1128,7 +1128,8 @@ components:
       required: [id, date, action, symbol, shares, price, total]
       properties:
         id:
-          type: integer
+          type: string
+          format: uuid
         date:
           type: string
           format: date
