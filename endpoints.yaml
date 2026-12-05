@@ -316,10 +316,6 @@ paths:
       tags: [Lists]
       summary: Get Lists (use case 2.19, 2.20)
       parameters:
-        - name: title
-          in: query
-          schema:
-            type: string
         - name: ownerUsername
           in: query
           schema:
@@ -486,6 +482,7 @@ paths:
     put:
       tags: [Lists]
       summary: Toggle List Like (use case 2.21)
+      description: Likes list if not already liked. Removes like if list is already liked.
       security:
         - cookieAuth: []
       parameters:
@@ -496,7 +493,7 @@ paths:
             type: integer
       responses:
         '200':
-          description: List like toggled
+          description: List like state toggled
           content:
             application/json:
               schema:
@@ -1182,10 +1179,7 @@ components:
 
     UpdateListRequest:
       type: object
-      required: [published, items]
       properties:
-        title:
-          type: string
         description:
           type: string
           nullable: true
