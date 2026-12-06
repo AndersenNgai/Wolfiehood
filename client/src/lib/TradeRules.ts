@@ -1,6 +1,4 @@
-// Trading rules (use case 2.37). TODO: move to shared/ so the server's rules.ts uses the SAME file.
 import { DEFAULT_CASH } from '@wolfiehood/shared';
-// The client uses these only to show errors early; the server must enforce them too.
 export const STARTING_CASH = DEFAULT_CASH;
 
 export function validateShares(n: number): string | null {
