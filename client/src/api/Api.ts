@@ -1,5 +1,4 @@
-// The contract every screen codes against. MockApi (fake data) and ApiClient (real server)
-// both implement it, so swapping one for the other changes nothing in the screens.
+
 import type {
   AccountChanges, CommentDTO, CommentTarget, InvestorDTO, InvestorProfileDTO, InvestorQuery,
   ListDTO, ListQuery, ListSave, MarketOverviewDTO, Page, PortfolioDTO, Rating, Side, StockDTO,

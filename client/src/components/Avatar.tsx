@@ -1,12 +1,11 @@
-// A user's round picture. Without an uploaded avatar it shows their initials ("Joe Shmo" -> "JS").
 interface Props {
-  username: string | null;          // null = guest (shows a plain person icon)
+  username: string | null; 
   avatarUrl: string | null;
-  size?: number;                    // pixels
+  size?: number;
 }
 
 export function initials(name: string): string {
-  return name.trim().split(/\s+/).slice(0, 2).map(w => w[0]?.toUpperCase() ?? '').join('');
+  return name.trim().split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase();
 }
 
 export default function Avatar({ username, avatarUrl, size = 36 }: Props) {

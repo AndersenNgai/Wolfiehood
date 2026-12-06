@@ -1,6 +1,4 @@
-// The REAL Api: talks to your teammate's Express server. Singleton (see 2b UML).
-// Routes marked DONE exist on the server now. The rest are my guesses (TODO):
-// fix each URL to match the server as your teammate adds the route.
+
 import type { Api } from './Api';
 import { ApiError } from './ApiError';
 import type { ErrorBody } from '@wolfiehood/shared';

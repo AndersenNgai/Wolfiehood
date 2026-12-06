@@ -1,5 +1,4 @@
-// Fake data for building screens before the backend exists. Numbers are invented.
-// Field names match types.ts (= the server's DTOs).
+
 import type { CommentDTO, ListDTO, StockDTO } from '../types';
 
 export interface MockUser { id: string; email: string; password: string; username: string; avatarUrl: string | null; isSharingPortfolio: boolean }

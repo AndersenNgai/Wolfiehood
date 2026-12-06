@@ -1,6 +1,4 @@
-// Fake Api used while the backend is being built. Keeps everything in memory (resets on page reload).
-// It follows the same rules as the server so the screens show realistic errors,
-// but the REAL enforcement must live on the server.
+
 import type { Api } from './Api';
 import { ApiError } from './ApiError';
 import { AS_OF, COMMENTS, LISTS, PORTFOLIOS, STOCKS, USERS } from './mockData';

@@ -1,4 +1,3 @@
-// Every screen = title bar on top + one screen below it (the <Outlet/> is whichever route matched).
 import type { ReactNode } from 'react';
 import { Outlet } from 'react-router';
 import TitleBar from './TitleBar';
@@ -14,7 +13,6 @@ export default function Layout() {
   );
 }
 
-/** the white rounded box every screen uses for its sections */
 export function Card({ title, children, className = '' }: { title?: string; children: ReactNode; className?: string }) {
   return (
     <section className={`bg-white rounded-lg shadow-sm p-6 ${className}`}>
@@ -24,7 +22,6 @@ export function Card({ title, children, className = '' }: { title?: string; chil
   );
 }
 
-/** big title at the top of a screen, with an optional grey note on the right */
 export function ScreenTitle({ title, note }: { title: string; note?: ReactNode }) {
   return (
     <div className="flex items-baseline justify-between mb-6 gap-4">

@@ -1,4 +1,3 @@
-// A labelled input with its error right under it (2.1: feedback right at the field). Plus 2 buttons.
 import type { ButtonHTMLAttributes, InputHTMLAttributes } from 'react';
 
 interface Props extends InputHTMLAttributes<HTMLInputElement> {
@@ -7,20 +6,21 @@ interface Props extends InputHTMLAttributes<HTMLInputElement> {
 }
 
 export default function Field({ label, error, id, ...input }: Props) {
-  // TODO 1: inputId = id ?? 'f-' + label in lower case with spaces -> '-'   (e.g. "User name" -> "f-user-name")
-  //         (tests and <label htmlFor> use this id)
-  // TODO 2: <label htmlFor={inputId}>, <input id={inputId} {...input}/> (red border when error), error text under it
-  return <div><label>{label}</label><input id={id} {...input} />{error && <p>{error}</p>}</div>;
+  const inputId = id ?? 'f-' + label.toLowerCase().replace(/\s+/g, '-');
+  return (
+    <div>
+      <label htmlFor={inputId} className="block text-sm font-semibold mb-1">{label}</label>
+      <input id={inputId} {...input} aria-invalid={!!error} aria-describedby={error ? `${inputId}-err` : undefined}
+        className={`w-full rounded border px-3 py-2 ${error ? 'border-loss bg-red-50' : 'border-gray-300'} disabled:bg-gray-100 disabled:text-gray-500`} />
+      {error && <p id={`${inputId}-err`} className="text-loss text-sm mt-1">{error}</p>}
+    </div>
+  );
 }
 
-/** main red button */
 export function PrimaryButton(props: ButtonHTMLAttributes<HTMLButtonElement>) {
-  // TODO: red background, white bold text, faded when disabled; keep props.className too
-  return <button {...props} />;
+  return <button {...props} className={`px-5 py-2 rounded bg-wolfie text-white font-semibold hover:bg-wolfie-dark disabled:opacity-40 disabled:cursor-not-allowed ${props.className ?? ''}`} />;
 }
 
-/** plain white button (Cancel) */
 export function SecondaryButton(props: ButtonHTMLAttributes<HTMLButtonElement>) {
-  // TODO: white with grey border; type="button" so it never submits a form
-  return <button type="button" {...props} />;
+  return <button type="button" {...props} className={`px-5 py-2 rounded border border-gray-300 bg-white hover:bg-gray-50 ${props.className ?? ''}`} />;
 }

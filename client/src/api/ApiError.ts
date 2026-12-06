@@ -1,7 +1,7 @@
 // Thrown by every Api method when the server (or the mock) refuses a request.
 export class ApiError extends Error {
   status: number;
-  field?: string;   // which form field the error belongs to, if any
+  field?: string;   
   constructor(status: number, message: string, field?: string) {
     super(message);
     this.status = status;
