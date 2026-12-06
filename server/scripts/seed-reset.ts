@@ -8,7 +8,7 @@ import { closeDatabase, connectDatabase, query, withTransaction } from '../src/d
 const REQUIRED_TABLES = [
     'stocks', 'prices', 'fundamentals',
     'users', 'holdings', 'trades', 'lists', 'list_items', 'comments', 'list_likes', 'comment_likes'] as const;
-const MARKET_TABLES_TO_KEEP = new Set(['stocks', 'prices', 'fundamentals']);
+const MARKET_TABLES_TO_KEEP = new Set(['stocks', 'successful_price_imports', 'prices', 'fundamentals']);
 const USER_COUNT = 500;
 const LIST_COUNT = 2000;
 const COMMENT_COUNT = 20000;
