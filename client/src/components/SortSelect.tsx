@@ -1,4 +1,3 @@
-// "Sort by [ Price (high to low) ▾ ]" — used by Sort Stocks (2.9), Sort Lists (2.20), comments and investors.
 export interface SortOption { value: string; label: string }
 
 interface Props {

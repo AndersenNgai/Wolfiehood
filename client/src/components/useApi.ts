@@ -1,6 +1,3 @@
-// Small helper every screen uses to load data:
-//   const { data, error, loading, reload } = useApi(() => api.getStock(symbol), [symbol]);
-// It re-runs when anything in `deps` changes, and ignores answers that arrive after the page moved on.
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError } from '@/api';
 
@@ -10,7 +7,6 @@ export function useApi<T>(load: () => Promise<T>, deps: unknown[]) {
   const [loading, setLoading] = useState(true);
   const [tick, setTick] = useState(0);
 
-  // `load` is a new function every render, so only `deps` (and `tick` for reload) decide when to load again
   const run = useCallback(load, deps);
 
   useEffect(() => {

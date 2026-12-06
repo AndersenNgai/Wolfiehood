@@ -1,10 +1,9 @@
-
 import type { Api } from './Api';
 import { ApiError } from './ApiError';
 import type { ErrorBody } from '@wolfiehood/shared';
 import type {
   AccountChanges, CommentDTO, CommentTarget, InvestorDTO, InvestorProfileDTO, InvestorQuery, ListDTO,
-  ListQuery, ListSave, MarketOverviewDTO, Page, PortfolioDTO, Rating, Side, StockDTO, StockQuery,
+  ListQuery, ListSave, MarketOverviewDTO, Page, PortfolioDTO, Rating, Side, FindStocksDTO, ResearchStockDTO, StockQuery,
   TradeDTO, TrendingDTO, UserDTO,
 } from '../types';
 
@@ -61,8 +60,8 @@ export class ApiClient implements Api {
 
   // markets
   getMarketOverview() { return this.request<MarketOverviewDTO>('GET', '/markets/overview'); }
-  findStocks(q: StockQuery) { return this.request<Page<StockDTO>>('GET', `/stocks${qs(q)}`); }
-  getStock(symbol: string) { return this.request<StockDTO>('GET', `/stocks/${encodeURIComponent(symbol)}`); }
+  findStocks(q: StockQuery) { return this.request<FindStocksDTO>('GET', `/stocks${qs(q)}`); }
+  getStock(symbol: string) { return this.request<ResearchStockDTO>('GET', `/stocks/${encodeURIComponent(symbol)}`); }
   getTrending() { return this.request<TrendingDTO[]>('GET', '/trending'); }
 
   // portfolio

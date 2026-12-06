@@ -1,7 +1,7 @@
 
 import type {
   AccountChanges, CommentDTO, CommentTarget, InvestorDTO, InvestorProfileDTO, InvestorQuery,
-  ListDTO, ListQuery, ListSave, MarketOverviewDTO, Page, PortfolioDTO, Rating, Side, StockDTO,
+  ListDTO, ListQuery, ListSave, MarketOverviewDTO, Page, PortfolioDTO, Rating, Side, FindStocksDTO, ResearchStockDTO,
   StockQuery, TradeDTO, TrendingDTO, UserDTO,
 } from '../types';
 
@@ -15,8 +15,8 @@ export interface Api {
 
   // markets & stocks (2.7–2.10)
   getMarketOverview(): Promise<MarketOverviewDTO>;
-  findStocks(q: StockQuery): Promise<Page<StockDTO>>;
-  getStock(symbol: string): Promise<StockDTO>;
+  findStocks(q: StockQuery): Promise<FindStocksDTO>;
+  getStock(symbol: string): Promise<ResearchStockDTO>;
 
   // trending (2.22)
   getTrending(): Promise<TrendingDTO[]>;

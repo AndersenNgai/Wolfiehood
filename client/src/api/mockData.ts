@@ -1,5 +1,9 @@
+import type { CommentDTO, ListDTO } from '../types';
 
-import type { CommentDTO, ListDTO, StockDTO } from '../types';
+export interface MockStock {
+  symbol: string; name: string; exchange: string; sector: string; type: 'stock' | 'ETF';
+  indexes: string[]; price: number | null; dayChange: number | null; volume: number | null;
+}
 
 export interface MockUser { id: string; email: string; password: string; username: string; avatarUrl: string | null; isSharingPortfolio: boolean }
 
@@ -34,7 +38,7 @@ const RAW: [string, string, string, 'stock' | 'ETF', string[], number, number, n
   ['QQQ', 'Invesco QQQ Trust', 'ETF', 'ETF', [], 512.44, 0.48, 33_000_000],
 ];
 
-export const STOCKS: StockDTO[] = RAW.map(([symbol, name, sector, type, indexes, price, dayChange, volume]) => ({
+export const STOCKS: MockStock[] = RAW.map(([symbol, name, sector, type, indexes, price, dayChange, volume]) => ({
   symbol, name, sector, type, indexes, price, dayChange, volume,
   exchange: indexes.includes('NASDAQ') ? 'NASDAQ' : 'NYSE',
 }));

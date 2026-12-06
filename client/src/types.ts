@@ -1,8 +1,12 @@
-// Client-side copies of the DTOs that are NOT in shared/ yet (the server only has users so far).
-// UserDTO and ErrorBody already come from @wolfiehood/shared and are re-exported below.
-// TODO: as each feature is built, move its DTO into shared/src/index.ts (agree names with the server)
-// and delete it from here, so client and server use ONE definition.
-export type { UserDTO, ErrorBody } from '@wolfiehood/shared';
+export type {
+  ErrorBody,                                                              // dtos/common.ts
+  UserDTO,                                                                // dtos/users.ts
+  MarketOverviewDTO, MarketIndexSummaryDTO, MarketSectorSummaryDTO, MarketStockSummaryDTO,   // dtos/market.ts
+  FindStocksDTO, FindStockSummaryDTO,                                     // dtos/find-stocks.ts
+  ResearchStockDTO,                                                       // dtos/research-stock.ts
+} from '@wolfiehood/shared';
+
+// ---------- 2. STAND-INS (until the server defines them) ----------
 
 export type Rating = 'STRONG_BUY' | 'BUY' | 'HOLD' | 'SELL' | 'STRONG_SELL';
 export type Side = 'BUY' | 'SELL';
@@ -18,37 +22,6 @@ export interface UserRef {   // how another user appears on a list or comment
   id: string;
   username: string;
   avatarUrl: string | null;
-}
-
-export interface StockDTO {
-  symbol: string;
-  name: string;
-  exchange: string;
-  sector: string;
-  type: 'stock' | 'ETF';
-  indexes: string[];          // e.g. ['S&P 500', 'NASDAQ']
-  price: number | null;       // latest close
-  dayChange: number | null;   // percent
-  volume: number | null;
-  // detailed form only (Stock Screen):
-  statistics?: {
-    open: number | null; dayHigh: number | null; dayLow: number | null;
-    week52High: number | null; week52Low: number | null;
-    avgVolume: number | null; marketCap: number | null; peRatio: number | null;
-    asOfDate: string;
-  };
-  returns?: { oneWeek: number | null; oneMonth: number | null; threeMonth: number | null; sixMonth: number | null; oneYear: number | null };
-  fundamentals?: { revenue: number | null; netIncome: number | null; eps: number | null; totalAssets: number | null; liabilities: number | null; equity: number | null } | null;
-  ratingsSummary?: { strongBuy: number; buy: number; hold: number; sell: number; strongSell: number; averageTarget: number | null };
-}
-
-export interface MarketOverviewDTO {
-  asOfDate: string | null;
-  indexes: { name: string; averageChange: number; up: number; down: number }[];
-  sectors: { sector: string; averageChange: number }[];
-  gainers: StockDTO[];
-  losers: StockDTO[];
-  mostActive: StockDTO[];
 }
 
 export interface ListItemDTO {
@@ -141,10 +114,10 @@ export interface InvestorProfileDTO extends InvestorDTO {
   lists: Page<ListDTO>;             // published lists only
 }
 
-// ---- search / request shapes ----
 export interface StockQuery { text?: string; index?: string; sector?: string; type?: 'stock' | 'ETF'; min?: number; max?: number; sort?: string; page?: number }
 export interface ListQuery { user?: string; symbol?: string; sort?: string; page?: number }
 export interface InvestorQuery { text?: string; sort?: string; page?: number }
-export type CommentTarget = { kind: 'stock'; symbol: string } | { kind: 'list'; id: string };
 export interface ListSave { description: string; items: Omit<ListItemDTO, 'name' | 'price' | 'dayChange'>[] }
+
+export type CommentTarget = { kind: 'stock'; symbol: string } | { kind: 'list'; id: string };
 export interface AccountChanges { username?: string; currentPassword?: string; newPassword?: string; isSharingPortfolio?: boolean; avatar?: File }

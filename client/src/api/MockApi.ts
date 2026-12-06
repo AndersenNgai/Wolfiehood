@@ -1,13 +1,12 @@
-
 import type { Api } from './Api';
 import { ApiError } from './ApiError';
 import { AS_OF, COMMENTS, LISTS, PORTFOLIOS, STOCKS, USERS } from './mockData';
-import type { MockUser } from './mockData';
+import type { MockStock, MockUser } from './mockData';
 import * as Rules from '../lib/TradeRules';
 import type {
   AccountChanges, CommentDTO, CommentTarget, InvestorDTO, InvestorProfileDTO, InvestorQuery, ListDTO,
-  ListQuery, ListSave, MarketOverviewDTO, Page, PortfolioDTO, PositionDTO, Rating, Side, StockDTO,
-  StockQuery, TradeDTO, TrendingDTO, UserDTO,
+  FindStocksDTO, ListQuery, ListSave, MarketOverviewDTO, MarketStockSummaryDTO, Page, PortfolioDTO, PositionDTO, Rating,
+  ResearchStockDTO, Side, StockQuery, TradeDTO, TrendingDTO, UserDTO,
 } from '../types';
 
 const PAGE_SIZE = 10;
@@ -26,7 +25,12 @@ export class MockApi implements Api {
   private comments: Record<string, CommentDTO[]> = clone(COMMENTS);
   private portfolios = clone(PORTFOLIOS);
   private trades: Record<string, TradeDTO[]> = {};
-  private me: MockUser | null = null;
+  // like the real login cookie, the logged in user survives a page refresh (sessionStorage = this tab only)
+  private me: MockUser | null = this.users.find(u => u.id === sessionStorage.getItem('mockUser')) ?? null;
+  private setMe(u: MockUser | null) {
+    this.me = u;
+    if (u) sessionStorage.setItem('mockUser', u.id); else sessionStorage.removeItem('mockUser');
+  }
   private nextId = 1000;
   private newId(prefix: string) { return `${prefix}${this.nextId++}`; }
 
@@ -38,7 +42,7 @@ export class MockApi implements Api {
   private toUserDTO(u: MockUser, own: boolean): UserDTO {
     return { id: u.id, username: u.username, email: own ? u.email : '', avatarUrl: u.avatarUrl, isSharingPortfolio: u.isSharingPortfolio };
   }
-  private stock(symbol: string): StockDTO {
+  private stock(symbol: string): MockStock {
     const s = STOCKS.find(x => x.symbol === symbol.toUpperCase());
     if (!s) throw new ApiError(404, 'Stock not found');
     return s;
@@ -86,19 +90,20 @@ export class MockApi implements Api {
     if (this.users.some(u => u.email.toLowerCase() === email.toLowerCase())) throw new ApiError(409, 'That email is already registered', 'email');
     if (password.length < 8) throw new ApiError(400, 'Password must be at least 8 characters', 'password');
     if (!username.trim()) throw new ApiError(400, 'User name cannot be blank', 'username');
-    const u: MockUser = { id: this.newId('u'), email: email.trim().toLowerCase(), password, username: username.trim(), avatarUrl: null, isSharingPortfolio: true };
+    const u: MockUser = { id: this.newId('u'), email: email.trim().toLowerCase(), password, username: username.trim(), avatarUrl: _avatar ? URL.createObjectURL(_avatar) : null, isSharingPortfolio: true };
     this.users.push(u);
     this.portfolios[u.id] = { cash: Rules.STARTING_CASH, holdings: {} };
+    // 2.1: creating an account does NOT log the user in
     return this.toUserDTO(u, true);
   }
   async login(email: string, password: string) {
     await this.wait();
     const u = this.users.find(x => x.email.toLowerCase() === email.toLowerCase() && x.password === password);
     if (!u) throw new ApiError(401, 'Invalid email or password.');   // same message for both cases (2.2)
-    this.me = u;
+    this.setMe(u);
     return this.toUserDTO(u, true);
   }
-  async logout() { await this.wait(); this.me = null; }
+  async logout() { await this.wait(); this.setMe(null); }
   async getMe() { await this.wait(); return this.me ? this.toUserDTO(this.me, true) : null; }
   async updateAccount(ch: AccountChanges) {
     await this.wait();
@@ -113,8 +118,9 @@ export class MockApi implements Api {
       me.username = ch.username.trim();
       for (const l of this.lists) if (l.owner.id === me.id) l.owner.username = me.username;
     }
-    
+    // 2.3: email can't be changed
     if (ch.isSharingPortfolio !== undefined) me.isSharingPortfolio = ch.isSharingPortfolio;
+    if (ch.avatar) me.avatarUrl = URL.createObjectURL(ch.avatar);   // a temporary browser URL, fine for fake data
     return this.toUserDTO(me, true);
   }
 
@@ -122,48 +128,69 @@ export class MockApi implements Api {
   async getMarketOverview(): Promise<MarketOverviewDTO> {
     await this.wait();
     const priced = STOCKS.filter(s => s.dayChange !== null && s.type === 'stock');
-    const avg = (xs: StockDTO[]) => xs.reduce((a, s) => a + (s.dayChange ?? 0), 0) / Math.max(1, xs.length);
-    const indexes = ['S&P 500', 'Dow 30', 'NASDAQ'].map(name => {
+    const avg = (xs: MockStock[]) => xs.reduce((a, s) => a + (s.dayChange ?? 0), 0) / Math.max(1, xs.length);
+    const index = (name: string) => {
       const m = priced.filter(s => s.indexes.includes(name));
-      return { name, averageChange: avg(m), up: m.filter(s => (s.dayChange ?? 0) > 0).length, down: m.filter(s => (s.dayChange ?? 0) < 0).length };
+      return { dayChangePercent: avg(m), memberCount: m.length, upCount: m.filter(s => (s.dayChange ?? 0) > 0).length, downCount: m.filter(s => (s.dayChange ?? 0) < 0).length };
+    };
+    const sp = priced.filter(s => s.indexes.includes('S&P 500'));
+    const sectors = [...new Set(sp.map(s => s.sector))].map(name => {
+      const m = sp.filter(s => s.sector === name);
+      return { name, sp500Count: m.length, dayChangePercent: avg(m) };
     });
-    const sectors = [...new Set(priced.map(s => s.sector))].map(sector => ({ sector, averageChange: avg(priced.filter(s => s.sector === sector)) }));
-    const by = (f: (s: StockDTO) => number) => [...priced].sort((a, b) => f(b) - f(a)).slice(0, 5);
-    return { asOfDate: AS_OF, indexes, sectors, gainers: by(s => s.dayChange ?? 0), losers: by(s => -(s.dayChange ?? 0)), mostActive: by(s => s.volume ?? 0) };
+    const row = (s: MockStock): MarketStockSummaryDTO => ({ symbol: s.symbol, price: s.price ?? 0, dayChangePercent: s.dayChange });
+    const top = (xs: MockStock[], f: (s: MockStock) => number) => [...xs].sort((a, b) => f(b) - f(a)).slice(0, 5).map(row);
+    return {
+      latestCloseDate: AS_OF,
+      sp500: index('S&P 500'), dow: index('Dow 30'), nasdaq: index('NASDAQ'),
+      sectors,
+      topGainers: top(sp, s => s.dayChange ?? 0), topLosers: top(sp, s => -(s.dayChange ?? 0)), mostActive: top(priced, s => s.volume ?? 0),
+    };
   }
-  async findStocks(q: StockQuery) {
+  async findStocks(q: StockQuery): Promise<FindStocksDTO> {
     await this.wait();
     const t = (q.text ?? '').trim().toLowerCase();
     let r = STOCKS.filter(s =>
       (!t || s.symbol.toLowerCase().includes(t) || s.name.toLowerCase().includes(t)) &&
       (!q.index || s.indexes.includes(q.index)) && (!q.sector || s.sector === q.sector) && (!q.type || s.type === q.type) &&
       (q.min === undefined || (s.price ?? -1) >= q.min) && (q.max === undefined || (s.price ?? Infinity) <= q.max));
-    const [field, dir] = (q.sort ?? 'symbol-asc').split('-') as [keyof StockDTO, string];
+    const [field, dir] = (q.sort ?? 'symbol-asc').split('-') as [keyof MockStock, string];
     r = [...r].sort((a, b) => {
       const x = a[field] as string | number | null, y = b[field] as string | number | null;
       if (x === null) return 1; if (y === null) return -1;          // unpriced stocks always last
       const c = x < y ? -1 : x > y ? 1 : 0;
       return dir === 'desc' ? -c : c;
     });
-    return paginate(r, q.page);
+    const p = paginate(r, q.page);
+    return {
+      stocks: p.items.map(s => ({ symbol: s.symbol, name: s.name, sector: s.sector, price: s.price, dayChangePercent: s.dayChange, volume: s.volume })),
+      stockCount: p.total, page: p.page, totalPages: Math.max(1, Math.ceil(p.total / p.pageSize)),
+    };
   }
-  async getStock(symbol: string) {
+  async getStock(symbol: string): Promise<ResearchStockDTO> {
     await this.wait();
     const s = this.stock(symbol);
     const p = s.price ?? 0;
+    const etf = s.type === 'ETF';
     const ratings = this.lists.filter(l => l.publishedAt).flatMap(l => l.items).filter(i => i.symbol === s.symbol);
     const targets = ratings.map(r => r.targetPrice).filter((x): x is number => x !== null);
-    return { ...s,
-      statistics: { open: p * 0.99, dayHigh: p * 1.01, dayLow: p * 0.98, week52High: p * 1.3, week52Low: p * 0.7, avgVolume: s.volume, marketCap: s.type === 'ETF' ? null : p * 2.4e9, peRatio: s.type === 'ETF' ? null : 28.4, asOfDate: AS_OF },
-      returns: { oneWeek: 1.2, oneMonth: -3.4, threeMonth: 8.1, sixMonth: 12.5, oneYear: s.symbol === 'DUOL' ? null : 24.9 },
-      fundamentals: s.type === 'ETF' ? null : { revenue: 4.1e10, netIncome: 9.3e9, eps: 3.12, totalAssets: 1.2e11, liabilities: 6.0e10, equity: 6.0e10 },
-      ratingsSummary: {
-        strongBuy: ratings.filter(r => r.rating === 'STRONG_BUY').length, buy: ratings.filter(r => r.rating === 'BUY').length,
-        hold: ratings.filter(r => r.rating === 'HOLD').length, sell: ratings.filter(r => r.rating === 'SELL').length,
-        strongSell: ratings.filter(r => r.rating === 'STRONG_SELL').length,
-        averageTarget: targets.length ? targets.reduce((a, b) => a + b, 0) / targets.length : null },
+    const count = (r: Rating) => ratings.filter(x => x.rating === r).length;
+    return {
+      symbol: s.symbol, name: s.name, exchange: s.exchange, sector: etf ? null : s.sector,
+      isSP500: s.indexes.includes('S&P 500'), isDow: s.indexes.includes('Dow 30'), isNasdaq: s.indexes.includes('NASDAQ'),
+      price: s.price, dayChangePercent: s.dayChange,
+      openPrice: p * 0.99, dayHighPrice: p * 1.01, dayLowPrice: p * 0.98, volume: s.volume,
+      week52high: p * 1.3, week52low: p * 0.7, averageVolume: s.volume,
+      marketCap: etf ? null : p * 2.4e9, PERatio: etf ? null : 28.4, date: AS_OF,
+      revenue: etf ? null : 4.1e10, netIncome: etf ? null : 9.3e9, eps: etf ? null : 3.12,
+      totalAssets: etf ? null : 1.2e11, liabilities: etf ? null : 6.0e10, equity: etf ? null : 6.0e10,
+      '1W': 1.2, '1M': -3.4, '3M': 8.1, '6M': 12.5, '1Y': s.symbol === 'DUOL' ? null : 24.9,
+      ratingsCount: ratings.length,
+      strongBuyCount: count('STRONG_BUY'), buyCount: count('BUY'), holdCount: count('HOLD'), sellCount: count('SELL'), strongSellCount: count('STRONG_SELL'),
+      averageTargetPrice: targets.length ? targets.reduce((a, b) => a + b, 0) / targets.length : null,
     };
   }
+
 
   // ---------- trending (current opinion = rating in that user's most recent published list) ----------
   async getTrending(): Promise<TrendingDTO[]> {
@@ -226,7 +253,8 @@ export class MockApi implements Api {
     else r = this.lists.filter(l => (l.publishedAt || l.owner.id === this.me?.id) &&
       (!user || l.owner.username.toLowerCase().includes(user)) && (!sym || l.items.some(i => i.symbol === sym)));
     const sort = q.sort ?? 'date-desc';
-    const key = (l: ListDTO): string | number => sort.startsWith('likes') ? l.likeCount : sort.startsWith('user') ? l.owner.username.toLowerCase() : (l.publishedAt ?? l.savedAt);
+    // sort values: date-, likes-, comments-, user-, stocks-  +  asc / desc
+    const key = (l: ListDTO): string | number => sort.startsWith('likes') ? l.likeCount : sort.startsWith('comments') ? l.commentCount : sort.startsWith('stocks') ? l.items.length : sort.startsWith('user') ? l.owner.username.toLowerCase() : (l.publishedAt ?? l.savedAt);
     r = [...r].sort((a, b) => { const x = key(a), y = key(b); const c = x < y ? -1 : x > y ? 1 : 0; return sort.endsWith('desc') ? -c : c; });
     return paginate(r.map(l => this.withPrices(l)), q.page);
   }
