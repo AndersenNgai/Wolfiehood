@@ -1,5 +1,3 @@
-// Choose an avatar image (Create Account and Edit Account). Shows a preview and the error
-// right away if the file is the wrong type or over 1 MB.
 import { useEffect, useState } from 'react';
 import Avatar from './Avatar';
 
@@ -14,7 +12,6 @@ interface Props {
 export default function AvatarPicker({ username, currentUrl, file, error, onChange }: Props) {
   const [preview, setPreview] = useState<string | null>(null);
 
-  // make a temporary URL for the chosen file, and free it when it changes
   useEffect(() => {
     if (!file) { setPreview(null); return; }
     const url = URL.createObjectURL(file);
