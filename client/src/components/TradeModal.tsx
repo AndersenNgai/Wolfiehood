@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { api } from '@/api';
-import type { Side, TradeDTO } from '@/types';
+import type { Side, TradeTransactionDTO } from '@/types';
 import Modal from './Modal';
 import { PrimaryButton, SecondaryButton } from './Field';
 import { money } from '@/lib/format';
@@ -13,7 +13,7 @@ interface Props {
   cash: number;
   sharesHeld: number;
   initialSide?: Side;
-  onDone(trade: TradeDTO): void;
+  onDone(trade: TradeTransactionDTO): void;
   onClose(): void;
 }
 

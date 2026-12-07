@@ -1,4 +1,4 @@
-import type { CommentDTO, ListDTO } from '../types';
+import type { MockComment, MockList } from './mockTypes';
 
 export interface MockStock {
   symbol: string; name: string; exchange: string; sector: string; type: 'stock' | 'ETF';
@@ -47,7 +47,7 @@ export const AS_OF = '2026-11-27';
 const daysAgo = (d: number, h = 14) => { const t = new Date(); t.setDate(t.getDate() - d); t.setHours(h, 15, 0, 0); return t.toISOString(); };
 const ref = (id: string) => { const u = USERS.find(x => x.id === id)!; return { id: u.id, username: u.username, avatarUrl: u.avatarUrl }; };
 
-export const LISTS: ListDTO[] = [
+export const LISTS: MockList[] = [
   { id: 'l1', owner: ref('u1'), description: 'Doubling down on chips', publishedAt: daysAgo(3), savedAt: daysAgo(3), likeCount: 21, likedByMe: false, commentCount: 2,
     items: [
       { symbol: 'NVDA', name: 'NVIDIA Corporation', rating: 'STRONG_BUY', targetPrice: 220, note: 'AI demand', position: 0 },
@@ -75,7 +75,7 @@ export const LISTS: ListDTO[] = [
 ];
 
 // comments keyed by target: 'stock:DUOL' or 'list:l1'
-export const COMMENTS: Record<string, CommentDTO[]> = {
+export const COMMENTS: Record<string, MockComment[]> = {
   'stock:DUOL': [
     { id: 'c1', author: ref('u3'), text: 'Owls are underrated.', createdAt: daysAgo(2), edited: false, likeCount: 5, likedByMe: false,
       replies: [{ id: 'c2', author: ref('u1'), text: 'Agreed, holding mine.', createdAt: daysAgo(1), edited: false, likeCount: 1, likedByMe: false, replies: [] }] },

@@ -17,19 +17,19 @@ export default function InvestorsScreen() {
   const [params, setParams] = useSearchParams();
 
   const query: InvestorQuery = {
-    text: params.get('text') ?? undefined,
-    sort: params.get('sort') ?? 'return-desc',
+    username: params.get('username') ?? undefined,
+    sort: params.get('sort') ?? 'totalreturnhilo',
     page: Number(params.get('page') ?? 1),
   };
   const { data, error, loading } = useApi(() => api.findInvestors(query), [params.toString()]);
 
-  const [text, setText] = useState(params.get('text') ?? '');
-  useEffect(() => { setText(params.get('text') ?? ''); }, [params]);
+  const [text, setText] = useState(params.get('username') ?? '');
+  useEffect(() => { setText(params.get('username') ?? ''); }, [params]);
 
   function onSearch(e: FormEvent) {
     e.preventDefault();
     const next = new URLSearchParams();
-    if (text.trim()) next.set('text', text.trim());
+    if (text.trim()) next.set('username', text.trim());
     if (params.get('sort')) next.set('sort', params.get('sort')!);
     setParams(next);
   }
@@ -58,8 +58,8 @@ export default function InvestorsScreen() {
           <SortSelect options={INVESTOR_SORTS} value={query.sort!} onChange={onSort} />
         </div>
         {error && <p className="text-loss">{error.message}</p>}
-        {data && data.items.length === 0 && <p className="text-gray-600 py-4">No investors match.</p>}
-        {data && data.items.length > 0 && (
+        {data && data.investors.length === 0 && <p className="text-gray-600 py-4">No investors match.</p>}
+        {data && data.investors.length > 0 && (
           <div className={loading ? 'opacity-50' : ''}>
             <table className="w-full text-left text-sm">
               <thead className="text-gray-500 border-b border-gray-200">
@@ -71,9 +71,9 @@ export default function InvestorsScreen() {
                 </tr>
               </thead>
               <tbody>
-                {data.items.map(i => (
+                {data.investors.map(i => (
                   <tr key={i.id} className={`border-b border-gray-100 last:border-0 ${i.id === user?.id ? 'bg-red-50' : ''}`}>
-                    <td className="py-2 pr-3 text-gray-500">{i.rank ?? '—'}</td>
+                  <td className="py-2 pr-3 text-gray-500">—</td>
                     <td className="py-2 pr-3">
                       <Link to={`/investors/${i.id}`} className="inline-flex items-center gap-2 font-semibold hover:underline">
                         <Avatar username={i.username} avatarUrl={i.avatarUrl} size={28} />
@@ -81,16 +81,16 @@ export default function InvestorsScreen() {
                       </Link>
                     </td>
                     <td className="py-2 pr-3 text-right tabular-nums">
-                      {i.totalReturn === null ? <span className="text-gray-500">Private</span> : <Change value={i.totalReturn} />}
+                      {i.totalReturnPercent === null ? <span className="text-gray-500">Private</span> : <Change value={i.totalReturnPercent} />}
                     </td>
-                    <td className="py-2 text-right tabular-nums">{i.publishedListCount}</td>
+                  <td className="py-2 text-right tabular-nums">{i.publishedListsCount}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
             <div className="flex flex-wrap items-center justify-between gap-3 mt-4">
               <span className="text-xs text-gray-500">Investors who keep their portfolio private are listed last, without a rank.</span>
-              <Pager page={data.page} totalPages={Math.ceil(data.total / data.pageSize)} onPage={onPage} />
+              <Pager page={data.page} totalPages={data.totalPages} onPage={onPage} />
             </div>
           </div>
         )}

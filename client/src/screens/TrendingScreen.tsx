@@ -18,14 +18,13 @@ export default function TrendingScreen() {
         <Card className="lg:col-span-2">
           {loading && <p>Loading…</p>}
           {error && <p className="text-loss">{error.message}</p>}
-          {data && data.length === 0 && <p>No published lists yet.</p>}
-          {data && data.length > 0 && (
+          {data && data.stocks.length === 0 && <p>No published lists yet.</p>}
+          {data && data.stocks.length > 0 && (
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-gray-300">
                   <th className="text-left py-1.5">#</th>
                   <th className="text-left py-1.5">Symbol</th>
-                  <th className="text-left py-1.5">Name</th>
                   <th className="text-right py-1.5">Score</th>
                   <th className="text-right py-1.5">Investors</th>
                   <th className="text-right py-1.5">Bullish</th>
@@ -35,17 +34,16 @@ export default function TrendingScreen() {
                 </tr>
               </thead>
               <tbody>
-                {data.map((t) => (
+                {data.stocks.map((t) => (
                   <tr key={t.symbol} className="border-b border-gray-100 last:border-0">
                     <td className="py-2 pr-2 text-gray-500">{t.rank}</td>
                       <td className="py-2 pr-3"><Link to={`/stocks/${t.symbol}`} className="font-bold text-wolfie hover:underline">{t.symbol}</Link></td>
-                      <td className="py-2 pr-3">{t.name}</td>
                       <td className="py-2 pr-3 text-right font-bold tabular-nums">{t.score}</td>
-                      <td className="py-2 pr-3 text-right tabular-nums">{t.investorCount}</td>
-                      <td className="py-2 pr-3 text-right tabular-nums text-gain">{t.bullish}</td>
-                      <td className="py-2 pr-3 text-right tabular-nums text-loss">{t.bearish}</td>
+                      <td className="py-2 pr-3 text-right tabular-nums">{t.opinionsCount}</td>
+                      <td className="py-2 pr-3 text-right tabular-nums text-gain">{t.bullishCount}</td>
+                      <td className="py-2 pr-3 text-right tabular-nums text-loss">{t.bearishCount}</td>
                       <td className="py-2 pr-3 text-right tabular-nums">{money(t.price)}</td>
-                      <td className="py-2 text-right tabular-nums"><Change value={t.dayChange} /></td>
+                      <td className="py-2 text-right tabular-nums"><Change value={t.dayChangePercent} /></td>
                   </tr>
                 ))}
               </tbody>

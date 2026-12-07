@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { api } from '@/api';
-import type { Rating } from '@/types';
+import type { StockRating } from '@/types';
 import { useApi } from './useApi';
 import Modal from './Modal';
 import { PrimaryButton, SecondaryButton } from './Field';
@@ -19,7 +19,7 @@ export default function AddToListModal({ symbol, onClose }: Props) {
   const { data: drafts, loading } = useApi(() => api.getMyDrafts(), []);   // newest saved first
 
   const [draftId, setDraftId] = useState<string>('new');
-  const [rating, setRating] = useState<Rating>('BUY');
+  const [rating, setRating] = useState<StockRating>('BUY');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -46,13 +46,13 @@ export default function AddToListModal({ symbol, onClose }: Props) {
           <option value="new">New draft</option>
           {drafts?.map(d => (
             <option key={d.id} value={d.id}>
-              Draft saved {shortDate(d.savedAt)}{d.description ? ` · ${d.description}` : ''} ({d.items.length} stocks)
+              Draft updated {shortDate(d.updatedAt)}{d.description ? ` · ${d.description}` : ''} ({d.stocksCount} stocks)
             </option>
           ))}
         </select>
 
         <label htmlFor="add-rating" className="block text-sm font-semibold mb-1">Rating</label>
-        <select id="add-rating" className={box} value={rating} onChange={e => setRating(e.target.value as Rating)}>
+        <select id="add-rating" className={box} value={rating} onChange={e => setRating(e.target.value as StockRating)}>
           {RATINGS.map(r => <option key={r.value} value={r.value}>{r.label}</option>)}
         </select>
 

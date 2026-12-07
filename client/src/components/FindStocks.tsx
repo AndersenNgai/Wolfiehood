@@ -31,13 +31,13 @@ export default function FindStocks() {
   // 1. URL -> query (what the table shows)
   const num = (k: string) => (params.get(k) ? Number(params.get(k)) : undefined);
   const query: StockQuery = {
-    text: params.get('text') ?? undefined,
+    search: params.get('search') ?? undefined,
     index: params.get('index') ?? undefined,
     sector: params.get('sector') ?? undefined,
     type: (params.get('type') as StockQuery['type']) ?? undefined,
-    min: num('min'),
-    max: num('max'),
-    sort: params.get('sort') ?? 'symbol-asc',
+    minPrice: num('minPrice'),
+    maxPrice: num('maxPrice'),
+    sort: params.get('sort') ?? 'symbolaz',
     page: num('page') ?? 1,
   };
 
@@ -45,17 +45,17 @@ export default function FindStocks() {
   const { data, error, loading } = useApi(() => api.findStocks(query), [params.toString()]);
 
   // 3. the boxes (what the user is typing), starting from the URL
-  const [text, setText] = useState(params.get('text') ?? '');
+  const [text, setText] = useState(params.get('search') ?? '');
   const [index, setIndex] = useState(params.get('index') ?? '');
   const [sector, setSector] = useState(params.get('sector') ?? '');
   const [type, setType] = useState(params.get('type') ?? '');
-  const [min, setMin] = useState(params.get('min') ?? '');
-  const [max, setMax] = useState(params.get('max') ?? '');
+  const [min, setMin] = useState(params.get('minPrice') ?? '');
+  const [max, setMax] = useState(params.get('maxPrice') ?? '');
 
   // when the URL changes some other way (Back, Forward, Clear, a link), put its values back in the boxes
   useEffect(() => {
-    setText(params.get('text') ?? ''); setIndex(params.get('index') ?? ''); setSector(params.get('sector') ?? '');
-    setType(params.get('type') ?? ''); setMin(params.get('min') ?? ''); setMax(params.get('max') ?? '');
+    setText(params.get('search') ?? ''); setIndex(params.get('index') ?? ''); setSector(params.get('sector') ?? '');
+    setType(params.get('type') ?? ''); setMin(params.get('minPrice') ?? ''); setMax(params.get('maxPrice') ?? '');
   }, [params]);
 
   // 4. Search (also ENTER in any box, because it's a <form>)
@@ -63,7 +63,7 @@ export default function FindStocks() {
     e.preventDefault();
     const next = new URLSearchParams();
     const put = (k: string, v: string) => { if (v.trim()) next.set(k, v.trim()); };
-    put('text', text); put('index', index); put('sector', sector); put('type', type); put('min', min); put('max', max);
+    put('search', text); put('index', index); put('sector', sector); put('type', type); put('minPrice', min); put('maxPrice', max);
     if (params.get('sort')) next.set('sort', params.get('sort')!);   // keep the sort; no page = page 1
     setParams(next);
   }

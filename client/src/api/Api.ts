@@ -1,50 +1,46 @@
-
 import type {
-  AccountChanges, CommentDTO, CommentTarget, InvestorDTO, InvestorProfileDTO, InvestorQuery,
-  ListDTO, ListQuery, ListSave, MarketOverviewDTO, Page, PortfolioDTO, Rating, Side, FindStocksDTO, ResearchStockDTO,
-  StockQuery, TradeDTO, TrendingDTO, UserDTO,
+  AccountChanges, CommentDTO, CommentTarget, CommentsDTO, InvestorProfileDTO,
+  InvestorQuery, InvestorsDTO, LikeResponseDTO, ListDetailsDTO, ListItemDTO,
+  ListQuery, ListSummaryDTO, ListsDTO, MarketOverviewDTO, PortfolioDTO,
+  ResearchStockDTO, StockRating, StockQuery, TradeAction, TradeTransactionDTO,
+  TradesDTO, TrendingStocksDTO, UserDTO, UpdateListRequest, FindStocksDTO,
 } from '../types';
 
 export interface Api {
-  // accounts (2.1–2.4, 2.31)
   register(email: string, username: string, password: string, avatar?: File): Promise<UserDTO>;
   login(email: string, password: string): Promise<UserDTO>;
   logout(): Promise<void>;
   getMe(): Promise<UserDTO | null>;
   updateAccount(changes: AccountChanges): Promise<UserDTO>;
+  getMyAvatar(): Promise<Blob>;
 
-  // markets & stocks (2.7–2.10)
   getMarketOverview(): Promise<MarketOverviewDTO>;
-  findStocks(q: StockQuery): Promise<FindStocksDTO>;
+  findStocks(query: StockQuery): Promise<FindStocksDTO>;
   getStock(symbol: string): Promise<ResearchStockDTO>;
+  getTrending(): Promise<TrendingStocksDTO>;
 
-  // trending (2.22)
-  getTrending(): Promise<TrendingDTO[]>;
+  getPortfolio(): Promise<PortfolioDTO>;
+  getTradeHistory(page?: number): Promise<TradesDTO>;
+  trade(symbol: string, action: TradeAction, shares: number): Promise<TradeTransactionDTO>;
+  resetPortfolio(): Promise<PortfolioDTO>;
 
-  // portfolio & trading (2.11–2.13, 2.37)
-  getPortfolio(tradePage?: number): Promise<PortfolioDTO>;
-  trade(symbol: string, side: Side, shares: number): Promise<TradeDTO>;
-  startOver(): Promise<void>;
-
-  // lists (2.14–2.21)
-  findLists(q: ListQuery): Promise<Page<ListDTO>>;
-  getList(id: string): Promise<ListDTO>;
-  getMyDrafts(): Promise<ListDTO[]>;
-  createDraft(): Promise<ListDTO>;
-  saveList(id: string, draft: ListSave, publish: boolean): Promise<ListDTO>;
-  copyList(id: string): Promise<ListDTO>;
+  findLists(query: ListQuery): Promise<ListsDTO>;
+  /** Uses GET /lists, which returns the logged-in user's own lists when unfiltered. */
+  getMyDrafts(): Promise<ListSummaryDTO[]>;
+  getList(id: string): Promise<ListDetailsDTO>;
+  createDraft(): Promise<ListDetailsDTO>;
+  saveList(id: string, update: UpdateListRequest): Promise<ListDetailsDTO>;
+  copyList(id: string): Promise<ListDetailsDTO>;
   deleteList(id: string): Promise<void>;
-  addToDraft(draftId: string | 'new', symbol: string, rating: Rating): Promise<ListDTO>;
-  toggleListLike(id: string): Promise<{ liked: boolean; likeCount: number }>;
+  addToDraft(draftId: string | 'new', symbol: string, rating: StockRating): Promise<ListDetailsDTO>;
+  toggleListLike(id: string): Promise<LikeResponseDTO>;
 
-  // comments (2.23–2.27)
-  getComments(target: CommentTarget, sort: 'newest' | 'liked', page?: number): Promise<Page<CommentDTO>>;
+  getComments(target: CommentTarget, sort: 'newest' | 'popular'): Promise<CommentsDTO>;
   postComment(target: CommentTarget, text: string, parentId?: string): Promise<CommentDTO>;
   editComment(id: string, text: string): Promise<CommentDTO>;
   deleteComment(id: string): Promise<void>;
-  toggleCommentLike(id: string): Promise<{ liked: boolean; likeCount: number }>;
+  toggleCommentLike(id: string): Promise<LikeResponseDTO>;
 
-  // investors (2.28–2.30)
-  findInvestors(q: InvestorQuery): Promise<Page<InvestorDTO>>;
-  getInvestor(id: string, listPage?: number): Promise<InvestorProfileDTO>;
+  findInvestors(query: InvestorQuery): Promise<InvestorsDTO>;
+  getInvestor(id: string): Promise<InvestorProfileDTO>;
 }
