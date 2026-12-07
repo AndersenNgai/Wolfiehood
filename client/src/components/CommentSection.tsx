@@ -1,5 +1,5 @@
-// Comments on a stock or a list: 2.23 Post, 2.24 Reply, 2.25 Edit, 2.26 Delete, 2.27 Like. Sorted newest / most liked.
 import { useState } from 'react';
+import { Link, useLocation } from 'react-router';
 import { api } from '@/api';
 import type { CommentTarget } from '@/types';
 import { useAuth } from '@/context/AuthContext';
@@ -12,12 +12,47 @@ import CommentForm from './CommentForm';
 import { COMMENT_SORTS } from '@/lib/constants';
 
 export default function CommentSection({ target }: { target: CommentTarget }) {
-  const { user } = useAuth();
+   const { user } = useAuth();
+  const location = useLocation();
+  const [sort, setSort] = useState<'newest' | 'liked'>('newest');
+  const [page, setPage] = useState(1);
+  const { data, error, reload } = useApi(() => api.getComments(target, sort, page), [JSON.stringify(target), sort, page, user?.id]);
 
-  // TODO 1: state: sort ('newest' | 'liked'), page
-  // TODO 2: load: useApi(() => api.getComments(target, sort, page), [JSON.stringify(target), sort, page])
-  // TODO 3: post(text): await api.postComment(target, text) -> reload
-  // TODO 4: draw: title "Comments (total)", SortSelect, <CommentForm/> only when logged in,
-  //         each comment -> <CommentItem comment={c} onChange={reload} />, Pager
-  return <Card title="Comments"><p>TODO</p></Card>;
+  async function post(text: string) {
+    await api.postComment(target, text);
+    setSort('newest');
+    setPage(1);
+    reload();
+  }
+
+  async function reply(parentId: string, text: string) {
+    await api.postComment(target, text, parentId);
+    reload();
+  }
+  return (
+    <Card>
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+        <h2 className="text-lg font-bold">Comments{data ? ` (${data.total})` : ''}</h2>
+        <SortSelect options={COMMENT_SORTS} value={sort} onChange={v => { setSort(v as 'newest' | 'liked'); setPage(1); }} />
+      </div>
+
+      {user ? (
+        <CommentForm onSubmit={post} />
+      ) : (
+        <p className="text-sm text-gray-600 mb-3">
+          <Link to="/login" state={{ from: location.pathname }} className="text-wolfie font-semibold hover:underline">Log in</Link> to comment.
+        </p>
+      )}
+
+      {error && <p className="text-loss">{error.message}</p>}
+      {data && data.items.length === 0 && <p className="text-gray-500 py-2">No comments yet.</p>}
+      {data && data.items.map(c => <CommentItem key={c.id} comment={c} onReply={reply} onChange={reload} />)}
+
+      {data && data.total > data.pageSize && (
+        <div className="flex justify-end mt-3">
+          <Pager page={data.page} totalPages={Math.ceil(data.total / data.pageSize)} onPage={setPage} />
+        </div>
+      )}
+    </Card>
+  );
 }

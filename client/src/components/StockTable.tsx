@@ -1,5 +1,3 @@
-// The table of stocks used on the Markets Screen (search results, gainers, losers, most active).
-// Clicking a symbol opens that stock's Stock Screen (2.8).
 import { Link } from 'react-router';
 import { compact, money } from '@/lib/format';
 import Change from './Change';
