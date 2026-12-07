@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import { api, ApiError } from '@/api';
-import type { TradeDTO } from '@/types';
+import type { TradeTransactionDTO } from '@/types';
 import { useAuth } from '@/context/AuthContext';
 import { useApi } from '@/components/useApi';
 import { Card } from '@/components/Layout';
@@ -38,15 +38,15 @@ export default function StockScreen() {
 
   const indexes = [s.isSP500 && 'S&P 500', s.isDow && 'Dow 30', s.isNasdaq && 'NASDAQ'].filter(Boolean).join(' · ');
   const noFundamentals = [s.revenue, s.netIncome, s.eps, s.totalAssets, s.liabilities, s.equity].every(x => x === null);
-  const held = portfolio?.positions.find(p => p.symbol === s.symbol)?.shares ?? 0;
+  const held = portfolio?.holdings.find(p => p.symbol === s.symbol)?.shares ?? 0;
 
   const ratingRows: [string, number][] = [
     ['Strong Buy', s.strongBuyCount], ['Buy', s.buyCount], ['Hold', s.holdCount], ['Sell', s.sellCount], ['Strong Sell', s.strongSellCount],
   ];
 
-  function onTraded(t: TradeDTO) {
+  function onTraded(t: TradeTransactionDTO) {
     setOpen(null);
-    setMessage(`${t.side === 'BUY' ? 'Bought' : 'Sold'} ${t.shares} ${t.symbol} at ${money(t.price)} (total ${money(t.total)}).`);
+    setMessage(`${t.action === 'BUY' ? 'Bought' : 'Sold'} ${t.shares} ${t.symbol} at ${money(t.price)} (total ${money(t.total)}).`);
     reloadPortfolio();
     reload();
   }
@@ -144,13 +144,13 @@ export default function StockScreen() {
         </div>
       </div>
 
-      <CommentSection target={{ kind: 'stock', symbol: s.symbol }} />
+      <CommentSection target={{ targetType: 'STOCK', targetId: s.symbol }} />
 
       {open === 'trade' && s.price !== null && (
         <TradeModal symbol={s.symbol} name={s.name} price={s.price} cash={portfolio?.cash ?? 0} sharesHeld={held}
           onDone={onTraded} onClose={() => setOpen(null)} />
       )}
-      {open === 'add' && <AddToListModal symbol={s.symbol} onClose={() => setOpen(null)} />}
+      {open === 'add' && <AddToListModal symbol={s.symbol} name={s.name} onClose={() => setOpen(null)} />}
     </div>
   );
 }

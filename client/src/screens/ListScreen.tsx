@@ -1,18 +1,16 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { api, ApiError } from '@/api';
-import type { ListDTO } from '@/types';
+import type { ListDetailsDTO } from '@/types';
 import { useAuth } from '@/context/AuthContext';
 import { useApi } from '@/components/useApi';
 import { Card } from '@/components/Layout';
 import Avatar from '@/components/Avatar';
-import Change from '@/components/Change';
 import ConfirmModal from '@/components/ConfirmModal';
 import EditListModal from '@/components/EditListModal';
 import CommentSection from '@/components/CommentSection';
 import NotFoundScreen from './NotFoundScreen';
 import { money } from '@/lib/format';
-import { dateTime, shortDate } from '@/lib/DateUtil';
 import { RATINGS } from '@/lib/constants';
 
 const ratingLabel = (r: string) => RATINGS.find(x => x.value === r)?.label ?? r;
@@ -45,14 +43,14 @@ export default function ListScreen() {
   if (loading && !list) return <p className="text-gray-500">Loading…</p>;
   if (!list) return null;
 
-  const mine = user?.id === list.owner.id;
-  const isDraft = list.publishedAt === null;
+  const mine = user?.id === list.ownerId;
+  const isDraft = !list.published;
 
   async function onLike() {
     setBusy(true);
     try {
       const r = await api.toggleListLike(list!.id);
-      setData({ ...list!, likeCount: r.likeCount, likedByMe: r.liked });
+      setData({ ...list!, likesCount: r.likesCount, liked: r.liked });
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Could not like the list.');
     }
@@ -75,7 +73,7 @@ export default function ListScreen() {
     navigate('/lists', { replace: true });
   }
 
-  function onSaved(saved: ListDTO) {
+  function onSaved(saved: ListDetailsDTO) {
     setData(saved);
     setEditing(false);
     navigate(location.pathname, { replace: true, state: null });
@@ -87,23 +85,21 @@ export default function ListScreen() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="text-3xl mb-2">
-              {isDraft ? <span className="px-2 py-0.5 rounded bg-gray-200 text-gray-700 text-2xl">Draft</span> : dateTime(list.publishedAt)}
+              {isDraft ? <span className="px-2 py-0.5 rounded bg-gray-200 text-gray-700 text-2xl">Draft</span> : list.title}
             </h1>
             <p className="flex items-center gap-2 text-gray-600">
-              <Avatar username={list.owner.username} avatarUrl={list.owner.avatarUrl} size={28} />
-              <Link to={`/investors/${list.owner.id}`} className="font-semibold hover:underline">{list.owner.username}</Link>
-              <span>· {isDraft ? 'saved' : 'updated'} {shortDate(list.savedAt)}</span>
+              <Avatar username={list.ownerUsername} avatarUrl={null} size={28} />
+              <Link to={`/investors/${list.ownerId}`} className="font-semibold hover:underline">{list.ownerUsername}</Link>
             </p>
             {list.description && <p className="mt-3">{list.description}</p>}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* published list: a guest sees the count, a logged-in user gets the Like button */}
-            {!isDraft && !user && <span className="text-gray-600 text-sm">{list.likeCount} likes</span>}
+            {!isDraft && !user && <span className="text-gray-600 text-sm">{list.likesCount} likes</span>}
             {!isDraft && user && (
-              <button onClick={onLike} disabled={busy} aria-pressed={list.likedByMe}
-                className={list.likedByMe ? `${btn} bg-red-50 border-wolfie text-wolfie` : btn}>
-                {list.likedByMe ? '♥' : '♡'} Like ({list.likeCount})
+              <button onClick={onLike} disabled={busy} aria-pressed={list.liked}
+                className={list.liked ? `${btn} bg-red-50 border-wolfie text-wolfie` : btn}>
+                {list.liked ? '♥' : '♡'} Like ({list.likesCount})
               </button>
             )}
             {user && <button onClick={onCopy} disabled={busy} className={btn}>Copy</button>}
@@ -125,8 +121,6 @@ export default function ListScreen() {
                 <th className="py-2 pr-3 font-normal">Symbol</th>
                 <th className="py-2 pr-3 font-normal">Name</th>
                 <th className="py-2 pr-3 font-normal">Rating</th>
-                <th className="py-2 pr-3 font-normal text-right">Price</th>
-                <th className="py-2 pr-3 font-normal text-right">Day</th>
                 <th className="py-2 pr-3 font-normal text-right">Target</th>
                 <th className="py-2 font-normal">Note</th>
               </tr>
@@ -138,8 +132,6 @@ export default function ListScreen() {
                   <td className="py-2 pr-3"><Link to={`/stocks/${i.symbol}`} className="font-bold text-wolfie hover:underline">{i.symbol}</Link></td>
                   <td className="py-2 pr-3">{i.name}</td>
                   <td className="py-2 pr-3 font-semibold">{ratingLabel(i.rating)}</td>
-                  <td className="py-2 pr-3 text-right tabular-nums">{money(i.price)}</td>
-                  <td className="py-2 pr-3 text-right tabular-nums"><Change value={i.dayChange} /></td>
                   <td className="py-2 pr-3 text-right tabular-nums">{money(i.targetPrice)}</td>
                   <td className="py-2 text-gray-600">{i.note}</td>
                 </tr>
@@ -149,7 +141,7 @@ export default function ListScreen() {
         )}
       </Card>
 
-      {!isDraft && <CommentSection target={{ kind: 'list', id: list.id }} />}
+      {!isDraft && <CommentSection target={{ targetType: 'LIST', targetId: list.id }} />}
 
       {editing && mine && isDraft && <EditListModal list={list} onSaved={onSaved} onClose={() => setEditing(false)} />}
       {deleting && (

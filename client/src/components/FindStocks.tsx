@@ -1,4 +1,3 @@
-// 2.8 Find Stocks + 2.9 Sort Stocks. The applied search lives in the URL (?text=..&index=..&sort=..&page=..)
 import { useEffect, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import { api } from '@/api';
@@ -16,35 +15,20 @@ const box = 'border border-gray-300 rounded px-2 py-1.5 bg-white text-sm';
 export default function FindStocks() {
   const [params, setParams] = useSearchParams();
 
-  // TODO 1: build `query: StockQuery` from params (text, index, sector, type, min, max, sort, page)
-
-  // TODO 2: load:  useApi(() => api.findStocks(query), [params.toString()])
-
-  // TODO 3: form state (one useState per box), starting from params
-
-  // TODO 4: onSearch(e: FormEvent) — copy non-empty boxes + current sort into new URLSearchParams, setParams
-  // TODO 5: onClear() — empty every box, setParams({})
-  // TODO 6: onSort(value) — copy params, set sort, delete page, setParams
-  // TODO 7: onPage(n) — copy params, set page, setParams
-
-  // TODO 8: draw the form, the "N stocks" count + SortSelect, the StockTable and the Pager
-  // 1. URL -> query (what the table shows)
   const num = (k: string) => (params.get(k) ? Number(params.get(k)) : undefined);
   const query: StockQuery = {
-    text: params.get('text') ?? undefined,
+    search: params.get('text') ?? undefined,
     index: params.get('index') ?? undefined,
     sector: params.get('sector') ?? undefined,
     type: (params.get('type') as StockQuery['type']) ?? undefined,
-    min: num('min'),
-    max: num('max'),
-    sort: params.get('sort') ?? 'symbol-asc',
+    minPrice: num('min'),
+    maxPrice: num('max'),
+    sort: params.get('sort') ?? 'symbolaz',
     page: num('page') ?? 1,
   };
 
-  // 2. load again whenever the URL changes
   const { data, error, loading } = useApi(() => api.findStocks(query), [params.toString()]);
 
-  // 3. the boxes (what the user is typing), starting from the URL
   const [text, setText] = useState(params.get('text') ?? '');
   const [index, setIndex] = useState(params.get('index') ?? '');
   const [sector, setSector] = useState(params.get('sector') ?? '');
@@ -52,13 +36,11 @@ export default function FindStocks() {
   const [min, setMin] = useState(params.get('min') ?? '');
   const [max, setMax] = useState(params.get('max') ?? '');
 
-  // when the URL changes some other way (Back, Forward, Clear, a link), put its values back in the boxes
   useEffect(() => {
     setText(params.get('text') ?? ''); setIndex(params.get('index') ?? ''); setSector(params.get('sector') ?? '');
     setType(params.get('type') ?? ''); setMin(params.get('min') ?? ''); setMax(params.get('max') ?? '');
   }, [params]);
 
-  // 4. Search (also ENTER in any box, because it's a <form>)
   function onSearch(e: FormEvent) {
     e.preventDefault();
     const next = new URLSearchParams();
@@ -68,12 +50,10 @@ export default function FindStocks() {
     setParams(next);
   }
 
-  // 5. Clear: show everything (the effect above empties the boxes)
   function onClear() {
     setParams({});
   }
 
-  // 6. Sort: keep the search, back to page 1
   function onSort(value: string) {
     const next = new URLSearchParams(params);
     next.set('sort', value);
@@ -81,7 +61,6 @@ export default function FindStocks() {
     setParams(next);
   }
 
-  // 7. Page
   function onPage(n: number) {
     const next = new URLSearchParams(params);
     next.set('page', String(n));
@@ -118,7 +97,6 @@ export default function FindStocks() {
 
       {error && <p className="text-loss">{error.message}</p>}
       {data && (
-        // keep the old table visible (faded) while the next page loads, so nothing jumps
         <div className={loading ? 'opacity-50' : ''}>
           <StockTable stocks={data.stocks} />
           <div className="flex items-center justify-between mt-4">

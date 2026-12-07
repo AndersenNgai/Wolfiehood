@@ -1,7 +1,7 @@
 import type { Transaction } from './jsTPS';
 import type { ListItemDTO } from '../types';
 
-export type Row = Omit<ListItemDTO, 'position'>;
+export type Row = ListItemDTO;
 
 export interface ListModel {
   getRows(): Row[];

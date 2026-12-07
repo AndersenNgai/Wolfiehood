@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { api } from '@/api';
-import type { FindStockSummaryDTO, ListDTO, Rating } from '@/types';
+import type { FindStockSummaryDTO, ListDetailsDTO, StockRating } from '@/types';
 import Modal from './Modal';
 import { PrimaryButton, SecondaryButton } from './Field';
 import { jsTPS } from '@/lib/jsTPS';
@@ -9,8 +9,8 @@ import { RATINGS } from '@/lib/constants';
 import { money } from '@/lib/format';
 
 interface Props {
-  list: ListDTO;
-  onSaved(list: ListDTO): void;
+  list: ListDetailsDTO;
+  onSaved(list: ListDetailsDTO): void;
   onClose(): void;
 }
 
@@ -19,8 +19,8 @@ const iconBtn = 'w-7 h-7 rounded border border-gray-300 bg-white hover:bg-gray-5
 
 
 export default function EditListModal({ list, onSaved, onClose }: Props) {
-  const [description, setDescription] = useState(list.description);
-  const [rows, setRows] = useState<Row[]>(() => list.items.map(({ position: _p, ...r }) => r));
+  const [description, setDescription] = useState(list.description ?? '');
+  const [rows, setRows] = useState<Row[]>(list.items);
 
   const rowsRef = useRef(rows);
   const model: ListModel = useMemo(() => ({
@@ -51,7 +51,7 @@ export default function EditListModal({ list, onSaved, onClose }: Props) {
     e.preventDefault();
     setAddError(null);
     if (!search.trim()) { setResults([]); return; }
-    const r = await api.findStocks({ text: search.trim(), page: 1 });
+    const r = await api.findStocks({ search: search.trim(), page: 1 });
     setResults(r.stocks.slice(0, 6));
     if (r.stocks.length === 0) setAddError('No stock matches that.');
   }
@@ -61,7 +61,7 @@ export default function EditListModal({ list, onSaved, onClose }: Props) {
       setAddError(`${s.symbol} is already in this list.`);
       return;
     }
-    tps.addTransaction(new AddRow_Transaction(model, { symbol: s.symbol, name: s.name, rating: 'BUY', targetPrice: null, note: '' }));
+    tps.addTransaction(new AddRow_Transaction(model, { symbol: s.symbol, name: s.name, rating: 'BUY', targetPrice: null, note: null }));
     setSearch('');
     setResults([]);
     setAddError(null);
@@ -79,8 +79,7 @@ export default function EditListModal({ list, onSaved, onClose }: Props) {
     setBusy(true);
     setSaveError(null);
     try {
-      const items = rows.map((r, i) => ({ symbol: r.symbol, rating: r.rating, targetPrice: r.targetPrice, note: r.note, position: i }));
-      const saved = await api.saveList(list.id, { description: description.trim(), items }, publish);
+      const saved = await api.updateList(list.id, { description: description.trim() || null, items: rows, published: publish });
       onSaved(saved);
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : 'Could not save the list.');
@@ -129,7 +128,7 @@ export default function EditListModal({ list, onSaved, onClose }: Props) {
               <tr key={r.symbol} className="border-b border-gray-100 last:border-0">
                 <td className="py-1.5 pr-2"><b>{r.symbol}</b> <span className="text-gray-500 hidden sm:inline">{r.name}</span></td>
                 <td className="py-1.5 pr-2">
-                  <select className={small} aria-label={`Rating for ${r.symbol}`} value={r.rating} onChange={e => edit(i, { rating: e.target.value as Rating })}>
+                  <select className={small} aria-label={`Rating for ${r.symbol}`} value={r.rating} onChange={e => edit(i, { rating: e.target.value as StockRating })}>
                     {RATINGS.map(x => <option key={x.value} value={x.value}>{x.label}</option>)}
                   </select>
                 </td>
@@ -142,8 +141,8 @@ export default function EditListModal({ list, onSaved, onClose }: Props) {
                     }} />
                 </td>
                 <td className="py-1.5 pr-2">
-                  <input key={`n-${r.symbol}-${r.note}`} className={`${small} w-full`} aria-label={`Note for ${r.symbol}`} defaultValue={r.note}
-                    onBlur={e => { if (e.target.value !== r.note) edit(i, { note: e.target.value }); }} />
+                  <input key={`n-${r.symbol}-${r.note}`} className={`${small} w-full`} aria-label={`Note for ${r.symbol}`} defaultValue={r.note ?? ''}
+                    onBlur={e => { const v = e.target.value.trim() || null; if (v !== r.note) edit(i, { note: v }); }} />
                 </td>
                 <td className="py-1.5 whitespace-nowrap text-right">
                   <button type="button" className={iconBtn} aria-label={`Move ${r.symbol} up`} disabled={i === 0} onClick={() => move(i, i - 1)}>↑</button>{' '}

@@ -20,7 +20,7 @@ const link = 'font-semibold hover:underline disabled:opacity-40';
 
 export default function CommentItem({ comment, isReply = false, onReply, onChange }: Props) {
   const { user } = useAuth();
-  const mine = user?.id === comment.author.id;
+  const mine = user?.id === comment.authorId;
 
   const [editing, setEditing] = useState(false);
   const [replying, setReplying] = useState(false);
@@ -53,8 +53,8 @@ export default function CommentItem({ comment, isReply = false, onReply, onChang
   return (
     <div className={isReply ? 'pl-4 ml-3 border-l-2 border-gray-200 mt-3' : 'py-4 border-b border-gray-100 last:border-0'}>
       <div className="flex items-center gap-2 text-sm">
-        <Avatar username={comment.author.username} avatarUrl={comment.author.avatarUrl} size={24} />
-        <Link to={`/investors/${comment.author.id}`} className="font-semibold hover:underline">{comment.author.username}</Link>
+        <Avatar username={comment.authorUsername} avatarUrl={comment.authorAvatarUrl} size={24} />
+        <Link to={`/investors/${comment.authorId}`} className="font-semibold hover:underline">{comment.authorUsername}</Link>
         <span className="text-gray-500">{shortDate(comment.createdAt)}{comment.edited && ' (edited)'}</span>
       </div>
 
@@ -68,12 +68,12 @@ export default function CommentItem({ comment, isReply = false, onReply, onChang
 
       <div className="flex flex-wrap items-center gap-3 mt-1 text-sm text-gray-600">
         {user ? (
-          <button onClick={like} disabled={busy} aria-pressed={comment.likedByMe}
-            className={`${link} ${comment.likedByMe ? 'text-wolfie' : ''}`}>
-            {comment.likedByMe ? '♥' : '♡'} Like ({comment.likeCount})
+          <button onClick={like} disabled={busy} aria-pressed={comment.liked}
+            className={`${link} ${comment.liked ? 'text-wolfie' : ''}`}>
+            {comment.liked ? '♥' : '♡'} Like ({comment.likesCount})
           </button>
         ) : (
-          <span>{comment.likeCount} likes</span>
+          <span>{comment.likesCount} likes</span>
         )}
         {user && !isReply && <button onClick={() => setReplying(r => !r)} className={link}>Reply</button>}
         {mine && !editing && <button onClick={() => setEditing(true)} className={link}>Edit</button>}

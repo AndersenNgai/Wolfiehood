@@ -20,9 +20,9 @@ export default function ListsScreen() {
   const [params, setParams] = useSearchParams();
 
   const query: ListQuery = {
-    user: params.get('user') ?? undefined,
+    ownerUsername: params.get('user') ?? undefined,
     symbol: params.get('symbol') ?? undefined,
-    sort: params.get('sort') ?? 'date-desc',
+    sort: params.get('sort') ?? 'datenewold',
     page: Number(params.get('page') ?? 1),
   };
   const { data, error, loading } = useApi(() => api.findLists(query), [params.toString(), user?.id]);
@@ -65,7 +65,7 @@ export default function ListsScreen() {
     }
   }
 
-  const noCriteria = !query.user && !query.symbol;
+  const noCriteria = !query.ownerUsername && !query.symbol;
   const title = user && noCriteria ? 'My Recommendation Lists' : 'Recommendation Lists';
 
   return (
@@ -89,17 +89,17 @@ export default function ListsScreen() {
       </Card>
 
       {error && <p className="text-loss">{error.message}</p>}
-      {data && data.items.length === 0 && (
+      {data && data.lists.length === 0 && (
         <Card><p className="text-gray-600">{user && noCriteria ? 'You have no lists yet. Click Create List to start one.' : 'No lists match.'}</p></Card>
       )}
-      {data && data.items.length > 0 && (
+      {data && data.lists.length > 0 && (
         <div className={loading ? 'opacity-50' : ''}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {data.items.map(l => <ListCard key={l.id} list={l} />)}
+            {data.lists.map(l => <ListCard key={l.id} list={l} />)}
           </div>
           <div className="flex items-center justify-between mt-4">
-            <span className="text-sm text-gray-600">{data.total} results</span>
-            <Pager page={data.page} totalPages={Math.ceil(data.total / data.pageSize)} onPage={onPage} />
+            <span className="text-sm text-gray-600">{data.totalCount} results</span>
+            <Pager page={data.page} totalPages={data.totalPages} onPage={onPage} />
           </div>
         </div>
       )}

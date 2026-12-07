@@ -1,4 +1,4 @@
-import type { CommentDTO, ListDTO } from '../types';
+import type { ListItemDTO } from '../types';
 
 export interface MockStock {
   symbol: string; name: string; exchange: string; sector: string; type: 'stock' | 'ETF';
@@ -6,6 +6,19 @@ export interface MockStock {
 }
 
 export interface MockUser { id: string; email: string; password: string; username: string; avatarUrl: string | null; isSharingPortfolio: boolean }
+
+export interface MockList {
+  id: string; ownerId: string; description: string | null;
+  publishedAt: string | null; 
+  updatedAt: string;
+  items: ListItemDTO[];
+  likedBy: string[];      
+}
+
+export interface MockComment {
+  id: string; targetType: 'STOCK' | 'LIST'; targetId: string; parentId: string | null;
+  authorId: string; text: string; createdAt: string; edited: boolean; likedBy: string[];
+}
 
 export const USERS: MockUser[] = [
   { id: 'u1', email: 'joe@shmo.com', password: '12345678', username: 'Joe Shmo', avatarUrl: null, isSharingPortfolio: true },
@@ -45,46 +58,29 @@ export const STOCKS: MockStock[] = RAW.map(([symbol, name, sector, type, indexes
 
 export const AS_OF = '2026-11-27';
 const daysAgo = (d: number, h = 14) => { const t = new Date(); t.setDate(t.getDate() - d); t.setHours(h, 15, 0, 0); return t.toISOString(); };
-const ref = (id: string) => { const u = USERS.find(x => x.id === id)!; return { id: u.id, username: u.username, avatarUrl: u.avatarUrl }; };
+const item = (symbol: string, rating: ListItemDTO['rating'], targetPrice: number | null = null, note: string | null = null): ListItemDTO =>
+  ({ symbol, name: STOCKS.find(s => s.symbol === symbol)!.name, rating, targetPrice, note });
 
-export const LISTS: ListDTO[] = [
-  { id: 'l1', owner: ref('u1'), description: 'Doubling down on chips', publishedAt: daysAgo(3), savedAt: daysAgo(3), likeCount: 21, likedByMe: false, commentCount: 2,
-    items: [
-      { symbol: 'NVDA', name: 'NVIDIA Corporation', rating: 'STRONG_BUY', targetPrice: 220, note: 'AI demand', position: 0 },
-      { symbol: 'AMD', name: 'Advanced Micro Devices, Inc.', rating: 'BUY', targetPrice: 190, note: '', position: 1 },
-      { symbol: 'INTC', name: 'Intel Corporation', rating: 'SELL', targetPrice: null, note: 'Losing share', position: 2 },
-    ] },
-  { id: 'l2', owner: ref('u1'), description: 'Dividend champions I still like', publishedAt: daysAgo(9), savedAt: daysAgo(9), likeCount: 13, likedByMe: false, commentCount: 0,
-    items: [
-      { symbol: 'KO', name: 'The Coca-Cola Company', rating: 'BUY', targetPrice: 70, note: '', position: 0 },
-      { symbol: 'PEP', name: 'PepsiCo, Inc.', rating: 'HOLD', targetPrice: null, note: '', position: 1 },
-    ] },
-  { id: 'l3', owner: ref('u1'), description: 'Work in progress', publishedAt: null, savedAt: daysAgo(1), likeCount: 0, likedByMe: false, commentCount: 0,
-    items: [{ symbol: 'COST', name: 'Costco Wholesale Corporation', rating: 'BUY', targetPrice: null, note: '', position: 0 }] },
-  { id: 'l4', owner: ref('u2'), description: 'Retail rebound', publishedAt: daysAgo(2, 9), savedAt: daysAgo(2, 9), likeCount: 8, likedByMe: false, commentCount: 1,
-    items: [
-      { symbol: 'COST', name: 'Costco Wholesale Corporation', rating: 'STRONG_BUY', targetPrice: 1000, note: '', position: 0 },
-      { symbol: 'WMT', name: 'Walmart Inc.', rating: 'BUY', targetPrice: 90, note: '', position: 1 },
-    ] },
-  { id: 'l5', owner: ref('u3'), description: 'Big tech, but careful', publishedAt: daysAgo(5, 11), savedAt: daysAgo(5, 11), likeCount: 4, likedByMe: false, commentCount: 0,
-    items: [
-      { symbol: 'AAPL', name: 'Apple Inc.', rating: 'HOLD', targetPrice: null, note: '', position: 0 },
-      { symbol: 'NVDA', name: 'NVIDIA Corporation', rating: 'BUY', targetPrice: 210, note: '', position: 1 },
-      { symbol: 'TSLA', name: 'Tesla, Inc.', rating: 'STRONG_SELL', targetPrice: 150, note: '', position: 2 },
-    ] },
+export const LISTS: MockList[] = [
+  { id: 'l1', ownerId: 'u1', description: 'Doubling down on chips', publishedAt: daysAgo(3), updatedAt: daysAgo(3),
+    likedBy: ['u2', 'u3', 'u4'],
+    items: [item('NVDA', 'STRONGBUY', 220, 'AI demand'), item('AMD', 'BUY', 190), item('INTC', 'SELL', null, 'Losing share')] },
+  { id: 'l2', ownerId: 'u1', description: 'Dividend champions I still like', publishedAt: daysAgo(9), updatedAt: daysAgo(9),
+    likedBy: ['u3'], items: [item('KO', 'BUY', 70), item('PEP', 'HOLD')] },
+  { id: 'l3', ownerId: 'u1', description: 'Work in progress', publishedAt: null, updatedAt: daysAgo(1),
+    likedBy: [], items: [item('COST', 'BUY')] },
+  { id: 'l4', ownerId: 'u2', description: 'Retail rebound', publishedAt: daysAgo(2, 9), updatedAt: daysAgo(2, 9),
+    likedBy: ['u1'], items: [item('COST', 'STRONGBUY', 1000), item('WMT', 'BUY', 90)] },
+  { id: 'l5', ownerId: 'u3', description: 'Big tech, but careful', publishedAt: daysAgo(5, 11), updatedAt: daysAgo(5, 11),
+    likedBy: [], items: [item('AAPL', 'HOLD'), item('NVDA', 'BUY', 210), item('TSLA', 'STRONGSELL', 150)] },
 ];
 
-// comments keyed by target: 'stock:DUOL' or 'list:l1'
-export const COMMENTS: Record<string, CommentDTO[]> = {
-  'stock:DUOL': [
-    { id: 'c1', author: ref('u3'), text: 'Owls are underrated.', createdAt: daysAgo(2), edited: false, likeCount: 5, likedByMe: false,
-      replies: [{ id: 'c2', author: ref('u1'), text: 'Agreed, holding mine.', createdAt: daysAgo(1), edited: false, likeCount: 1, likedByMe: false, replies: [] }] },
-  ],
-  'list:l1': [
-    { id: 'c3', author: ref('u2'), text: 'Why sell INTC now?', createdAt: daysAgo(2), edited: false, likeCount: 2, likedByMe: false, replies: [] },
-    { id: 'c4', author: ref('u4'), text: 'Great list.', createdAt: daysAgo(1), edited: true, likeCount: 0, likedByMe: false, replies: [] },
-  ],
-};
+export const COMMENTS: MockComment[] = [
+  { id: 'c1', targetType: 'STOCK', targetId: 'DUOL', parentId: null, authorId: 'u3', text: 'Owls are underrated.', createdAt: daysAgo(2), edited: false, likedBy: ['u1', 'u2'] },
+  { id: 'c2', targetType: 'STOCK', targetId: 'DUOL', parentId: 'c1', authorId: 'u1', text: 'Agreed, holding mine.', createdAt: daysAgo(1), edited: false, likedBy: [] },
+  { id: 'c3', targetType: 'LIST', targetId: 'l1', parentId: null, authorId: 'u2', text: 'Why sell INTC now?', createdAt: daysAgo(2), edited: false, likedBy: ['u3'] },
+  { id: 'c4', targetType: 'LIST', targetId: 'l1', parentId: null, authorId: 'u4', text: 'Great list.', createdAt: daysAgo(1), edited: true, likedBy: [] },
+];
 
 // starting portfolios: userId -> cash, holdings (symbol -> shares/avgCost)
 export const PORTFOLIOS: Record<string, { cash: number; holdings: Record<string, { shares: number; avgCost: number }> }> = {

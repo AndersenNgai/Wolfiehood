@@ -1,4 +1,3 @@
-// Thrown by every Api method when the server (or the mock) refuses a request.
 export class ApiError extends Error {
   status: number;
   field?: string;   
