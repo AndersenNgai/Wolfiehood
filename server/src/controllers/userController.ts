@@ -32,15 +32,33 @@ export async function getMe(req: Request, res: Response<UserDTO>) {
 export async function getAvatar(req: Request, res: Response) {
     const [user] = await query<{ avatar: Buffer | null; avatar_type: string | null }>(
         'SELECT avatar, avatar_type FROM users WHERE id = $1', [currentUserId(req)]);
-    const { avatar, avatar_type: type } = existing(user);
-    if (avatar === null || type === null) throw new HttpError(404, 'You have not uploaded an avatar.');
+    sendAvatar(existing(user), res, true);
+}
 
-    res.type(type)
-        // the URL changes with every upload (see userDTO.ts), so a cached copy is never stale
-        .set('Cache-Control', 'private, max-age=86400')
-        // never let the browser guess the type from the bytes
+/** GET /api/users/:id/avatar. Get anyone's avatar */
+export async function getAvatarById(req: Request, res: Response) {
+    const id = req.params.id;
+    if (typeof id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+        throw new HttpError(404, 'Avatar not found.');
+    }
+    const [user] = await query<{ avatar: Buffer | null; avatar_type: string | null }>(
+        'SELECT avatar, avatar_type FROM users WHERE id = $1::uuid', [id]);
+    sendAvatar(user, res, false);
+}
+
+function sendAvatar(
+    user: { avatar: Buffer | null; avatar_type: string | null } | undefined,
+    res: Response,
+    isOwnAvatar: boolean,
+) {
+    if (!user) throw new HttpError(404, 'Avatar not found.');
+    if (user.avatar === null || user.avatar_type === null) {
+        throw new HttpError(404, isOwnAvatar ? 'You have not uploaded an avatar.' : 'Avatar not found.');
+    }
+    res.type(user.avatar_type)
+        .set('Cache-Control', isOwnAvatar ? 'private, max-age=86400' : 'public, max-age=86400')
         .set('X-Content-Type-Options', 'nosniff')
-        .send(avatar);
+        .send(user.avatar);
 }
 
 /** PUT /api/users/me  */

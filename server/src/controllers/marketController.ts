@@ -70,8 +70,6 @@ export async function getMarketOverview(_req: Request, res: Response<MarketOverv
 
         const queryDates = [dates.latest_close_date, dates.previous_close_date];
 
-        // The database has no index weights, so these index returns are the
-        // equal-weighted average return of their available constituent prices.
         const indexResult = await client.query<IndexSummaryResult>(`
             ${DAILY_CHANGES_CTE}
             SELECT

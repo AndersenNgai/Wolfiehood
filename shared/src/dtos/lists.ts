@@ -1,23 +1,49 @@
-/* I will implement proper list DTOs soon. DO NOT USE THESE.
+// Use cases 2.14-20 (21 response is LikeResponseDTO)
 
-export interface ItemDTO { // One row of a list
-    id: string;
-    description: string;
-    dateEntered: string;
-    priority: Priority;
-    targetDate: string | null;
-    completed: boolean;
+export type StockRating = 'STRONGBUY' | 'BUY' | 'HOLD' | 'SELL' | 'STRONGSELL';
+
+/** You get a bunch of lists (plural) */
+
+export interface ListsDTO {
+  lists: ListSummaryDTO[];
+  totalCount: number;
+  page: number;
+  totalPages: number;
+}
+export interface ListSummaryDTO {
+  id: string;
+  title: string;
+  ownerId: string;
+  ownerUsername: string;
+  description: string | null;
+  published: boolean;
+  previewSymbols: string[];
+  stocksCount: number;
+  likesCount: number;
+  commentsCount: number;
+  updatedAt: string;
 }
 
-export interface ListDTO { // A whole list, sent only when it is opened for editing
-    id: string;
-    name: string;
-    items: ItemDTO[];
-}
 
-export interface ListMetadata { // All the home screen needs to draw one card, never the items themselves
-    id: string;
-    name: string;
-    itemCount: number;
-    completedCount: number;
-} */
+
+
+/** You look inside a single list */
+
+export interface ListDetailsDTO {
+  id: string;
+  title: string;
+  ownerId: string;
+  ownerUsername: string;
+  description: string | null;
+  published: boolean;
+  likesCount: number;
+  liked: boolean;
+  items: ListItemDTO[];
+}
+export interface ListItemDTO {
+  symbol: string;
+  name: string;
+  rating: StockRating;
+  targetPrice: number | null;
+  note: string | null;
+}

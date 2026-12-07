@@ -29,7 +29,7 @@ export interface MarketStockRow {
 }
 
 export interface MarketOverviewData {
-    latestCloseDate: string;
+    latestCloseDate: string | null;
     sp500: MarketIndexRow;
     dow: MarketIndexRow;
     nasdaq: MarketIndexRow;
