@@ -5,17 +5,28 @@ import type { NextFunction, Request, Response } from 'express';
 import { TOKEN_COOKIE, verifyToken } from '../authentication/tokens';
 import { HttpError } from './errorHandlers';
 
-export function checkLogin(req: Request, _res: Response, next: NextFunction): void {
-    const token = req.cookies?.[TOKEN_COOKIE];
-    const userId = typeof token === 'string' ? verifyToken(token) : null;
-
+// User MUST be logged in
+export function enforceLogin(req: Request, _res: Response, next: NextFunction): void {
+    const userId = readUserId(req);
     if (userId === null) {
         next(new HttpError(401, '/log in/i'));
         return;
     }
-
     req.userId = userId;
     next();
+}
+
+// For use cases where guest can do it but logged in has more priveleges
+export function optionalLogin(req: Request, _res: Response, next: NextFunction): void {
+    const userId = readUserId(req);
+    if (userId !== null) req.userId = userId;
+    next();
+}
+
+function readUserId(req: Request): string | null {
+    const token = req.cookies?.[TOKEN_COOKIE];
+    const userId = typeof token === 'string' ? verifyToken(token) : null;
+    return userId;
 }
 
 /**
