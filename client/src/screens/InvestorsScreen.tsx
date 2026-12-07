@@ -12,24 +12,27 @@ import SortSelect from '@/components/SortSelect';
 import { PrimaryButton, SecondaryButton } from '@/components/Field';
 import { INVESTOR_SORTS } from '@/lib/constants';
 
+const PAGE_SIZE = 25;
+
 export default function InvestorsScreen() {
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
 
   const query: InvestorQuery = {
-    username: params.get('username') ?? undefined,
+    username: params.get('text') ?? undefined,
     sort: params.get('sort') ?? 'totalreturnhilo',
     page: Number(params.get('page') ?? 1),
   };
   const { data, error, loading } = useApi(() => api.findInvestors(query), [params.toString()]);
+  const rankShown = query.sort === 'totalreturnhilo';
 
-  const [text, setText] = useState(params.get('username') ?? '');
-  useEffect(() => { setText(params.get('username') ?? ''); }, [params]);
+  const [text, setText] = useState(params.get('text') ?? '');
+  useEffect(() => { setText(params.get('text') ?? ''); }, [params]);
 
   function onSearch(e: FormEvent) {
     e.preventDefault();
     const next = new URLSearchParams();
-    if (text.trim()) next.set('username', text.trim());
+    if (text.trim()) next.set('text', text.trim());
     if (params.get('sort')) next.set('sort', params.get('sort')!);
     setParams(next);
   }
@@ -46,7 +49,7 @@ export default function InvestorsScreen() {
   }
   return (
     <>
-    <ScreenTitle title="Investors" note="TODO" />
+    <ScreenTitle title="Investors" note="Ranked by total return on simulated money" />
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <form onSubmit={onSearch} className="flex items-center gap-2">
@@ -71,9 +74,9 @@ export default function InvestorsScreen() {
                 </tr>
               </thead>
               <tbody>
-                {data.investors.map(i => (
+                {data.investors.map((i, k) => (
                   <tr key={i.id} className={`border-b border-gray-100 last:border-0 ${i.id === user?.id ? 'bg-red-50' : ''}`}>
-                  <td className="py-2 pr-3 text-gray-500">—</td>
+                    <td className="py-2 pr-3 text-gray-500">{rankShown && i.totalReturnPercent !== null ? (data.page - 1) * PAGE_SIZE + k + 1 : '—'}</td>
                     <td className="py-2 pr-3">
                       <Link to={`/investors/${i.id}`} className="inline-flex items-center gap-2 font-semibold hover:underline">
                         <Avatar username={i.username} avatarUrl={i.avatarUrl} size={28} />
@@ -83,7 +86,7 @@ export default function InvestorsScreen() {
                     <td className="py-2 pr-3 text-right tabular-nums">
                       {i.totalReturnPercent === null ? <span className="text-gray-500">Private</span> : <Change value={i.totalReturnPercent} />}
                     </td>
-                  <td className="py-2 text-right tabular-nums">{i.publishedListsCount}</td>
+                    <td className="py-2 text-right tabular-nums">{i.publishedListsCount}</td>
                   </tr>
                 ))}
               </tbody>

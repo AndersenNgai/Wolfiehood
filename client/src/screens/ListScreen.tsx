@@ -85,7 +85,7 @@ export default function ListScreen() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="text-3xl mb-2">
-              {isDraft ? <span className="px-2 py-0.5 rounded bg-gray-200 text-gray-700 text-2xl">Draft</span> : 'Published recommendation list'}
+              {isDraft ? <span className="px-2 py-0.5 rounded bg-gray-200 text-gray-700 text-2xl">Draft</span> : list.title}
             </h1>
             <p className="flex items-center gap-2 text-gray-600">
               <Avatar username={list.ownerUsername} avatarUrl={null} size={28} />
@@ -95,7 +95,6 @@ export default function ListScreen() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* published list: a guest sees the count, a logged-in user gets the Like button */}
             {!isDraft && !user && <span className="text-gray-600 text-sm">{list.likesCount} likes</span>}
             {!isDraft && user && (
               <button onClick={onLike} disabled={busy} aria-pressed={list.liked}
@@ -134,7 +133,7 @@ export default function ListScreen() {
                   <td className="py-2 pr-3">{i.name}</td>
                   <td className="py-2 pr-3 font-semibold">{ratingLabel(i.rating)}</td>
                   <td className="py-2 pr-3 text-right tabular-nums">{money(i.targetPrice)}</td>
-                  <td className="py-2 text-gray-600">{i.note ?? ''}</td>
+                  <td className="py-2 text-gray-600">{i.note}</td>
                 </tr>
               ))}
             </tbody>

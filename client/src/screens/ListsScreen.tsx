@@ -20,17 +20,17 @@ export default function ListsScreen() {
   const [params, setParams] = useSearchParams();
 
   const query: ListQuery = {
-    ownerUsername: params.get('ownerUsername') ?? undefined,
+    ownerUsername: params.get('user') ?? undefined,
     symbol: params.get('symbol') ?? undefined,
     sort: params.get('sort') ?? 'datenewold',
     page: Number(params.get('page') ?? 1),
   };
   const { data, error, loading } = useApi(() => api.findLists(query), [params.toString(), user?.id]);
 
-  const [owner, setOwner] = useState(params.get('ownerUsername') ?? '');
+  const [owner, setOwner] = useState(params.get('user') ?? '');
   const [symbol, setSymbol] = useState(params.get('symbol') ?? '');
   useEffect(() => {
-    setOwner(params.get('ownerUsername') ?? '');
+    setOwner(params.get('user') ?? '');
     setSymbol(params.get('symbol') ?? '');
   }, [params]);
 
@@ -38,7 +38,7 @@ export default function ListsScreen() {
   function onSearch(e: FormEvent) {
     e.preventDefault();
     const next = new URLSearchParams();
-    if (owner.trim()) next.set('ownerUsername', owner.trim());
+    if (owner.trim()) next.set('user', owner.trim());
     if (symbol.trim()) next.set('symbol', symbol.trim().toUpperCase());
     if (params.get('sort')) next.set('sort', params.get('sort')!);
     setParams(next);

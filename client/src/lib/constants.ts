@@ -44,7 +44,7 @@ export const INVESTOR_SORTS: SortOption[] = [
 
 export const COMMENT_SORTS: SortOption[] = [
   { value: 'newest', label: 'Newest first' },
-  { value: 'popular', label: 'Most liked first' },
+  { value: 'mostliked', label: 'Most liked first' },
 ];
 
 export const RATINGS = [

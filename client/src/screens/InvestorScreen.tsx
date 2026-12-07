@@ -17,8 +17,6 @@ export default function InvestorScreen() {
   if (loading && !p) return <p className="text-gray-500">Loading…</p>;
   if (!p) return null;
 
-  const isPrivate = !p.isSharingPortfolio;
-
   return (
     <div className="flex flex-col gap-6">
       <Card>
@@ -30,17 +28,16 @@ export default function InvestorScreen() {
           </div>
           <div>
             <p className="text-sm text-gray-500">Total Return</p>
-            {
-              isPrivate ? (
-                <p className="text-3xl font-bold text-gray-500">Private</p>
-              ) : (
-                <p className="text-xl font-bold"><Change value={p.totalReturnPercent} /></p>
-              )
-            }
+            {p.isSharingPortfolio ? (
+              <p className="text-xl font-bold"><Change value={p.totalReturnPercent} /></p>
+            ) : (
+              <p className="text-3xl font-bold text-gray-500">Private</p>
+            )}
             <p className="text-xs text-gray-500">Simulated money, valued at closing prices</p>
           </div>
         </div>
       </Card>
+
       <Card title="Holdings">
         {p.holdings === null ? (
           <p className="text-gray-600">{p.username} keeps their portfolio private. Their published lists are still shown below.</p>
@@ -54,7 +51,8 @@ export default function InvestorScreen() {
                 <th className="py-2 pr-3 font-normal text-right">Shares</th>
                 <th className="py-2 pr-3 font-normal text-right">Price</th>
                 <th className="py-2 pr-3 font-normal text-right">Day</th>
-                <th className="py-2 font-normal text-right">Value</th>
+                <th className="py-2 pr-3 font-normal text-right">Value</th>
+                <th className="py-2 font-normal text-right">Gain</th>
               </tr>
             </thead>
             <tbody>
@@ -64,23 +62,23 @@ export default function InvestorScreen() {
                   <td className="py-2 pr-3 text-right tabular-nums">{whole(h.shares)}</td>
                   <td className="py-2 pr-3 text-right tabular-nums">{money(h.price)}</td>
                   <td className="py-2 pr-3 text-right tabular-nums"><Change value={h.dayChangePercent} /></td>
-                  <td className="py-2 text-right tabular-nums">{money(h.value)}</td>
+                  <td className="py-2 pr-3 text-right tabular-nums">{money(h.value)}</td>
+                  <td className="py-2 text-right tabular-nums"><Change value={h.gainPercent} /></td>
                 </tr>
               ))}
             </tbody>
           </table>
         )}
       </Card>
+
       <div>
         <h2 className="text-lg font-bold mb-3">Published lists</h2>
         {p.publishedLists.length === 0 ? (
           <Card><p className="text-gray-600">No published lists yet.</p></Card>
         ) : (
-          <>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {p.publishedLists.map(l => <ListCard key={l.id} list={l} />)}
-            </div>
-          </>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {p.publishedLists.map(l => <ListCard key={l.id} list={l} />)}
+          </div>
         )}
       </div>
     </div>

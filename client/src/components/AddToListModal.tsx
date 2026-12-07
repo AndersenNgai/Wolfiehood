@@ -8,15 +8,17 @@ import { PrimaryButton, SecondaryButton } from './Field';
 import { RATINGS } from '@/lib/constants';
 import { shortDate } from '@/lib/DateUtil';
 
-
 interface Props {
   symbol: string;
+  name: string;
   onClose(): void;
 }
 
-export default function AddToListModal({ symbol, onClose }: Props) {
-   const navigate = useNavigate();
-  const { data: drafts, loading } = useApi(() => api.getMyDrafts(), []);   // newest saved first
+export default function AddToListModal({ symbol, name, onClose }: Props) {
+  const navigate = useNavigate();
+
+  const { data: drafts, loading } = useApi(
+    () => api.findLists({ sort: 'datenewold' }).then(r => r.lists.filter(l => !l.published)), []);
 
   const [draftId, setDraftId] = useState<string>('new');
   const [rating, setRating] = useState<StockRating>('BUY');
@@ -28,16 +30,19 @@ export default function AddToListModal({ symbol, onClose }: Props) {
     setBusy(true);
     setError(null);
     try {
-      const list = await api.addToDraft(draftId, symbol, rating);
-      navigate(`/lists/${list.id}`);          // 2.16: the user is taken to the draft
+      const draft = draftId === 'new' ? await api.createDraft() : await api.getList(draftId);
+      if (draft.items.some(i => i.symbol === symbol)) throw new Error(`${symbol} is already in that draft.`);
+      const items = [...draft.items, { symbol, name, rating, targetPrice: null, note: null }];
+      await api.updateList(draft.id, { items });
+      navigate(`/lists/${draft.id}`); 
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not add it.');   // e.g. already in that draft
+      setError(err instanceof Error ? err.message : 'Could not add it.');
       setBusy(false);
     }
   }
 
   const box = 'w-full rounded border border-gray-300 px-3 py-2 bg-white';
-  
+
   return (
     <Modal title={`Add ${symbol} to a list`} onClose={onClose}>
       <form onSubmit={add}>
@@ -46,7 +51,7 @@ export default function AddToListModal({ symbol, onClose }: Props) {
           <option value="new">New draft</option>
           {drafts?.map(d => (
             <option key={d.id} value={d.id}>
-              Draft updated {shortDate(d.updatedAt)}{d.description ? ` · ${d.description}` : ''} ({d.stocksCount} stocks)
+              Draft saved {shortDate(d.updatedAt)}{d.description ? ` · ${d.description}` : ''} ({d.stocksCount} stocks)
             </option>
           ))}
         </select>
@@ -64,5 +69,5 @@ export default function AddToListModal({ symbol, onClose }: Props) {
         </div>
       </form>
     </Modal>
-  )
+  );
 }

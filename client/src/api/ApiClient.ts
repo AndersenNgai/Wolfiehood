@@ -1,22 +1,19 @@
 import type { Api } from './Api';
 import { ApiError } from './ApiError';
-import type { ErrorBody, StockRating } from '@wolfiehood/shared';
 import type {
-  AccountChanges, CommentDTO, CommentTarget, CommentsDTO, InvestorProfileDTO,
-  InvestorQuery, InvestorsDTO, LikeResponseDTO, ListDetailsDTO, ListQuery,
-  ListSummaryDTO, ListsDTO, MarketOverviewDTO, PortfolioDTO, ResearchStockDTO,
-  StockQuery, TradeAction, TradeTransactionDTO, TradesDTO, TrendingStocksDTO,
-  UpdateListRequest, UserDTO, FindStocksDTO,
+  AccountChanges, CommentDTO, CommentSort, CommentTarget, CommentsDTO, ErrorBody, FindStocksDTO, InvestorProfileDTO,
+  InvestorQuery, InvestorsDTO, LikeResponseDTO, ListDetailsDTO, ListQuery, ListsDTO, ListUpdate, MarketOverviewDTO,
+  PortfolioDTO, ResearchStockDTO, StockQuery, TradeAction, TradesDTO, TradeTransactionDTO, TrendingStocksDTO, UserDTO,
 } from '../types';
 
 function qs(params: object): string {
-  const query = new URLSearchParams();
-  for (const [key, value] of Object.entries(params)) {
-    if (value !== undefined && value !== '') query.set(key, String(value));
-  }
-  const text = query.toString();
-  return text ? `?${text}` : '';
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== '') p.set(k, String(v));
+  const s = p.toString();
+  return s ? `?${s}` : '';
 }
+
+const enc = encodeURIComponent;
 
 export class ApiClient implements Api {
   private static instance: ApiClient | null = null;
@@ -25,102 +22,71 @@ export class ApiClient implements Api {
 
   private async request<T>(method: string, path: string, body?: unknown): Promise<T> {
     const isForm = body instanceof FormData;
-    const response = await fetch(`/api${path}`, {
+    const res = await fetch(`/api${path}`, {
       method,
-      credentials: 'include',
+      credentials: 'include',   
       headers: body === undefined || isForm ? undefined : { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
     });
-    if (!response.ok) {
-      let message = response.statusText;
-      let field: string | undefined;
-      try {
-        const json = (await response.json()) as Partial<ErrorBody> & { message?: string; field?: string };
-        message = json.message ?? json.error ?? message;
-        field = json.field;
-      } catch { /* response has no JSON body */ }
-      throw new ApiError(response.status, message, field);
+    if (!res.ok) {
+      let msg = res.statusText;
+      try { const j = (await res.json()) as Partial<ErrorBody>; msg = j.error ?? msg; } catch { /* no JSON body */ }
+      throw new ApiError(res.status, msg);
     }
-    return response.status === 204 ? (undefined as T) : (response.json() as Promise<T>);
+    return res.status === 204 ? (undefined as T) : (res.json() as Promise<T>);
   }
 
-  register(email: string, username: string, password: string, _avatar?: File) {
-    // endpoints.yaml declares application/json for RegisterRequest.
-    return this.request<UserDTO>('POST', '/auth/register', { email, username, password });
+  // ---------- accounts ----------
+  register(email: string, username: string, password: string, avatar?: File) {
+    const f = new FormData(); f.set('email', email); f.set('username', username); f.set('password', password);
+    if (avatar) f.set('avatar', avatar);
+    return this.request<UserDTO>('POST', '/auth/register', f);
   }
-  login(email: string, password: string) {
-    return this.request<UserDTO>('POST', '/auth/login', { email, password });
-  }
+  login(email: string, password: string) { return this.request<UserDTO>('POST', '/auth/login', { email, password }); }
   logout() { return this.request<void>('POST', '/auth/logout'); }
   async getMe() {
     try { return await this.request<UserDTO>('GET', '/users/me'); }
-    catch (error) {
-      if (error instanceof ApiError && error.isUnauthorized()) return null;
-      throw error;
-    }
+    catch (e) { if (e instanceof ApiError && e.isUnauthorized()) return null; throw e; }   // 401 = nobody logged in
   }
-  updateAccount(changes: AccountChanges) {
-    const form = new FormData();
-    for (const [key, value] of Object.entries(changes)) {
-      if (value !== undefined) form.set(key, value instanceof File ? value : String(value));
-    }
-    return this.request<UserDTO>('PUT', '/users/me', form);
-  }
-  async getMyAvatar(): Promise<Blob> {
-    const response = await fetch('/api/users/me/avatar', { credentials: 'include' });
-    if (!response.ok) throw new ApiError(response.status, response.statusText);
-    return response.blob();
+  updateAccount(ch: AccountChanges) {
+    const f = new FormData();
+    for (const [k, v] of Object.entries(ch)) if (v !== undefined) f.set(k, v instanceof File ? v : String(v));
+    return this.request<UserDTO>('PUT', '/users/me', f);
   }
 
+  // ---------- markets & stocks ----------
   getMarketOverview() { return this.request<MarketOverviewDTO>('GET', '/market'); }
-  findStocks(query: StockQuery) { return this.request<FindStocksDTO>('GET', `/stocks${qs(query)}`); }
-  getStock(symbol: string) { return this.request<ResearchStockDTO>('GET', `/stocks/${encodeURIComponent(symbol)}`); }
+  findStocks(q: StockQuery) { return this.request<FindStocksDTO>('GET', `/stocks${qs(q)}`); }
+  getStock(symbol: string) { return this.request<ResearchStockDTO>('GET', `/stocks/${enc(symbol)}`); }
   getTrending() { return this.request<TrendingStocksDTO>('GET', '/trending'); }
 
+  // ---------- portfolio & trading ----------
   getPortfolio() { return this.request<PortfolioDTO>('GET', '/portfolio'); }
-  getTradeHistory(page = 1) { return this.request<TradesDTO>('GET', `/trades${qs({ page })}`); }
+  resetPortfolio() { return this.request<PortfolioDTO>('POST', '/portfolio/reset'); }
+  getTrades(page = 1) { return this.request<TradesDTO>('GET', `/trades${qs({ page })}`); }
   trade(symbol: string, action: TradeAction, shares: number) {
     return this.request<TradeTransactionDTO>('POST', '/trades', { symbol, action, shares });
   }
-  resetPortfolio() { return this.request<PortfolioDTO>('POST', '/portfolio/reset'); }
 
-  findLists(query: ListQuery) { return this.request<ListsDTO>('GET', `/lists${qs(query)}`); }
-  async getMyDrafts(): Promise<ListSummaryDTO[]> {
-    const result = await this.findLists({});
-    return result.lists.filter(list => !list.published);
-  }
-  getList(id: string) { return this.request<ListDetailsDTO>('GET', `/lists/${encodeURIComponent(id)}`); }
+  // ---------- lists ----------
+  findLists(q: ListQuery) { return this.request<ListsDTO>('GET', `/lists${qs(q)}`); }
+  getList(id: string) { return this.request<ListDetailsDTO>('GET', `/lists/${enc(id)}`); }
   createDraft() { return this.request<ListDetailsDTO>('POST', '/lists'); }
-  saveList(id: string, update: UpdateListRequest) {
-    return this.request<ListDetailsDTO>('PUT', `/lists/${encodeURIComponent(id)}`, update);
-  }
-  copyList(id: string) { return this.request<ListDetailsDTO>('POST', `/lists/${encodeURIComponent(id)}/duplicate`); }
-  deleteList(id: string) { return this.request<void>('DELETE', `/lists/${encodeURIComponent(id)}`); }
-  async addToDraft(draftId: string | 'new', symbol: string, rating: StockRating) {
-    const list = draftId === 'new' ? await this.createDraft() : await this.getList(draftId);
-    const item = await this.request<{ symbol: string; name: string }>('GET', `/stocks/${encodeURIComponent(symbol)}`);
-    return this.saveList(list.id, {
-      items: [...list.items, { symbol: item.symbol, name: item.name, rating, targetPrice: null, note: null }],
-    });
-  }
-  toggleListLike(id: string) {
-    return this.request<LikeResponseDTO>('PUT', `/lists/${encodeURIComponent(id)}/like`);
-  }
+  updateList(id: string, changes: ListUpdate) { return this.request<ListDetailsDTO>('PUT', `/lists/${enc(id)}`, changes); }
+  copyList(id: string) { return this.request<ListDetailsDTO>('POST', `/lists/${enc(id)}/duplicate`); }
+  deleteList(id: string) { return this.request<void>('DELETE', `/lists/${enc(id)}`); }
+  toggleListLike(id: string) { return this.request<LikeResponseDTO>('PUT', `/lists/${enc(id)}/like`); }
 
-  getComments(target: CommentTarget, sort: 'newest' | 'popular') {
-    return this.request<CommentsDTO>('GET', `/comments${qs({ ...target, sort })}`);
+  // ---------- comments ----------
+  getComments(t: CommentTarget, sort: CommentSort) { return this.request<CommentsDTO>('GET', `/comments${qs({ ...t, sort })}`); }
+  postComment(t: CommentTarget, text: string, parentId?: string) {
+    return this.request<CommentDTO>('POST', '/comments', { ...t, text, parentId: parentId ?? null });
   }
-  postComment(target: CommentTarget, text: string, parentId?: string) {
-    return this.request<CommentDTO>('POST', '/comments', { ...target, text, parentId });
-  }
-  editComment(id: string, text: string) {
-    return this.request<CommentDTO>('PUT', `/comments/${encodeURIComponent(id)}`, { text });
-  }
-  deleteComment(id: string) { return this.request<void>('DELETE', `/comments/${encodeURIComponent(id)}`); }
-  toggleCommentLike(id: string) {
-    return this.request<LikeResponseDTO>('PUT', `/comments/${encodeURIComponent(id)}/like`);
-  }
+  editComment(id: string, text: string) { return this.request<CommentDTO>('PUT', `/comments/${enc(id)}`, { text }); }
+  deleteComment(id: string) { return this.request<void>('DELETE', `/comments/${enc(id)}`); }
+  toggleCommentLike(id: string) { return this.request<LikeResponseDTO>('PUT', `/comments/${enc(id)}/like`); }
 
-  findInvestors(query: InvestorQuery) { return this.request<InvestorsDTO>('GET', `/investors${qs(query)}`); }
-  getInvestor(id: string) { return this.request<InvestorProfileDTO>('GET', `/investors/${encodeURIComponent(id)}`); }
+  // ---------- investors ----------
+  findInvestors(q: InvestorQuery) { return this.request<InvestorsDTO>('GET', `/investors${qs(q)}`); }
+  getInvestor(id: string) { return this.request<InvestorProfileDTO>('GET', `/investors/${enc(id)}`); }
 }

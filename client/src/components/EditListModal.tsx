@@ -20,7 +20,7 @@ const iconBtn = 'w-7 h-7 rounded border border-gray-300 bg-white hover:bg-gray-5
 
 export default function EditListModal({ list, onSaved, onClose }: Props) {
   const [description, setDescription] = useState(list.description ?? '');
-  const [rows, setRows] = useState<Row[]>(() => list.items.map(r => ({ ...r, note: r.note ?? '' })));
+  const [rows, setRows] = useState<Row[]>(list.items);
 
   const rowsRef = useRef(rows);
   const model: ListModel = useMemo(() => ({
@@ -61,7 +61,7 @@ export default function EditListModal({ list, onSaved, onClose }: Props) {
       setAddError(`${s.symbol} is already in this list.`);
       return;
     }
-    tps.addTransaction(new AddRow_Transaction(model, { symbol: s.symbol, name: s.name, rating: 'BUY', targetPrice: null, note: '' }));
+    tps.addTransaction(new AddRow_Transaction(model, { symbol: s.symbol, name: s.name, rating: 'BUY', targetPrice: null, note: null }));
     setSearch('');
     setResults([]);
     setAddError(null);
@@ -79,8 +79,7 @@ export default function EditListModal({ list, onSaved, onClose }: Props) {
     setBusy(true);
     setSaveError(null);
     try {
-      const items = rows.map(r => ({ symbol: r.symbol, name: r.name, rating: r.rating, targetPrice: r.targetPrice, note: r.note }));
-      const saved = await api.saveList(list.id, { description: description, items, published: publish });
+      const saved = await api.updateList(list.id, { description: description.trim() || null, items: rows, published: publish });
       onSaved(saved);
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : 'Could not save the list.');
@@ -142,8 +141,8 @@ export default function EditListModal({ list, onSaved, onClose }: Props) {
                     }} />
                 </td>
                 <td className="py-1.5 pr-2">
-                  <input key={`n-${r.symbol}-${r.note}`} className={`${small} w-full`} aria-label={`Note for ${r.symbol}`} defaultValue={r.note}
-                    onBlur={e => { if (e.target.value !== r.note) edit(i, { note: e.target.value }); }} />
+                  <input key={`n-${r.symbol}-${r.note}`} className={`${small} w-full`} aria-label={`Note for ${r.symbol}`} defaultValue={r.note ?? ''}
+                    onBlur={e => { const v = e.target.value.trim() || null; if (v !== r.note) edit(i, { note: v }); }} />
                 </td>
                 <td className="py-1.5 whitespace-nowrap text-right">
                   <button type="button" className={iconBtn} aria-label={`Move ${r.symbol} up`} disabled={i === 0} onClick={() => move(i, i - 1)}>↑</button>{' '}

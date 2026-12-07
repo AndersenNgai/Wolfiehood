@@ -150,7 +150,7 @@ export default function StockScreen() {
         <TradeModal symbol={s.symbol} name={s.name} price={s.price} cash={portfolio?.cash ?? 0} sharesHeld={held}
           onDone={onTraded} onClose={() => setOpen(null)} />
       )}
-      {open === 'add' && <AddToListModal symbol={s.symbol} onClose={() => setOpen(null)} />}
+      {open === 'add' && <AddToListModal symbol={s.symbol} name={s.name} onClose={() => setOpen(null)} />}
     </div>
   );
 }

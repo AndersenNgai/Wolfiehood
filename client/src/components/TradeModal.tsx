@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { api } from '@/api';
-import type { Side, TradeTransactionDTO } from '@/types';
+import type { TradeAction, TradeTransactionDTO } from '@/types';
 import Modal from './Modal';
 import { PrimaryButton, SecondaryButton } from './Field';
 import { money } from '@/lib/format';
@@ -12,14 +12,14 @@ interface Props {
   price: number;
   cash: number;
   sharesHeld: number;
-  initialSide?: Side;
+  initialSide?: TradeAction;
   onDone(trade: TradeTransactionDTO): void;
   onClose(): void;
 }
 
 
 export default function TradeModal({ symbol, name, price, cash, sharesHeld, initialSide = 'BUY', onDone, onClose }: Props) {
-  const [side, setSide] = useState<Side>(initialSide);
+  const [side, setSide] = useState<TradeAction>(initialSide);
   const [shares, setShares] = useState('');
   const [serverError, setServerError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -44,7 +44,7 @@ export default function TradeModal({ symbol, name, price, cash, sharesHeld, init
     }
   }
 
-  const sideBtn = (s: Side) =>
+  const sideBtn = (s: TradeAction) =>
     `flex-1 py-2 font-semibold ${side === s ? 'bg-wolfie text-white' : 'bg-white text-gray-700 hover:bg-gray-50'}`;
 
   return (
