@@ -1,9 +1,9 @@
 import { Router } from 'express';
 import { createComment, deleteComment, editComment, getComments, toggleCommentLike } from '../controllers/commentController';
-import { enforceLogin } from '../middleware/checkLogin';
+import { enforceLogin, optionalLogin } from '../middleware/checkLogin';
 
 const router = Router();
-router.get('/', getComments);
+router.get('/', optionalLogin, getComments);
 router.post('/', enforceLogin, createComment);
 router.put('/:id', enforceLogin, editComment);
 router.delete('/:id', enforceLogin, deleteComment);

@@ -11,6 +11,7 @@ export default function TitleBar() {
   const navigate = useNavigate();
   const location = useLocation();
   const [open, setOpen] = useState(false);
+  const [logoutError, setLogoutError] = useState<string | null>(null);
   const tab = ({ isActive }: { isActive: boolean }) =>
   `px-4 py-2 rounded-md font-semibold ${isActive ? 'bg-wolfie-dark' : 'hover:bg-white/10'}`;
   const menuRef = useRef<HTMLDivElement>(null);
@@ -26,8 +27,13 @@ export default function TitleBar() {
 
   async function handleLogout() {
     setOpen(false);
-    await logout();
+    setLogoutError(null);
     navigate('/', { replace: true });
+    try {
+      await logout();
+    } catch (error) {
+      setLogoutError(error instanceof Error ? error.message : 'Could not log out.');
+    }
   }
 
   return (
@@ -64,6 +70,7 @@ export default function TitleBar() {
           )}
         </div>
       </nav>
+      {logoutError && <p role="alert" className="bg-red-800 px-6 py-2 text-center text-sm">{logoutError}</p>}
     </header>
   );
 }

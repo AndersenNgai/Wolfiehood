@@ -1,6 +1,6 @@
 // The router: every screen has its own URL, so Back, Forward, reload and bookmarks work (2.6).
 // Portfolio and Edit Account are wrapped in RequireAuth: a guest who types them is sent to Log In (2.5).
-import { createBrowserRouter, RouterProvider } from 'react-router';
+import { createBrowserRouter, RouterProvider, type RouteObject } from 'react-router';
 import { AuthProvider } from '@/context/AuthContext';
 import Layout from '@/components/Layout';
 import RequireAuth from '@/components/RequireAuth';
@@ -18,7 +18,7 @@ import PortfolioScreen from '@/screens/PortfolioScreen';
 import InvestorsScreen from '@/screens/InvestorsScreen';
 import InvestorScreen from '@/screens/InvestorScreen';
 
-const router = createBrowserRouter([
+export const appRoutes: RouteObject[] = [
   {
     element: <Layout />,
     children: [
@@ -39,7 +39,9 @@ const router = createBrowserRouter([
       { path: '*', element: <NotFoundScreen /> },
     ],
   },
-]);
+];
+
+const router = createBrowserRouter(appRoutes);
 
 export default function App() {
   return (

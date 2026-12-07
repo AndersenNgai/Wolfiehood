@@ -27,9 +27,9 @@
         "test": "npm test -w server && npm test -w client",
         "test:server": "npm test -w server",
         "test:client": "npm test -w client",
-        "test:e2e": "playwright test --config tests/e2e/playwright.config.ts",
-        "test:e2e:headed": "playwright test --headed --config tests/e2e/playwright.config.ts",
-        "test:e2e:report": "playwright show-report tests/e2e/output/playwright-report",
+        "test:e2e": "playwright test --config tests_e2e/playwright.config.ts",
+        "test:e2e:headed": "playwright test --headed --config tests_e2e/playwright.config.ts",
+        "test:e2e:report": "playwright show-report tests_e2e/output/playwright-report",
         "test:all": "npm run typecheck && npm test && npm run test:e2e"
     },
     "devDependencies": {
