@@ -1,5 +1,3 @@
-// The grey overlay + white box every modal uses (Trade, Add to List, Edit List, and the Verify ones).
-// Escape or clicking the grey area closes it.
 import { useEffect, type ReactNode } from 'react';
 
 interface Props {

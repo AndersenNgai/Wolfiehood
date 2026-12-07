@@ -1,11 +1,13 @@
-// Add to List Modal (2.16): pick one of my drafts (or a new draft) and a rating, then add the stock.
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router';
 import { api } from '@/api';
 import type { Rating } from '@/types';
 import { useApi } from './useApi';
 import Modal from './Modal';
 import { PrimaryButton, SecondaryButton } from './Field';
 import { RATINGS } from '@/lib/constants';
+import { shortDate } from '@/lib/DateUtil';
+
 
 interface Props {
   symbol: string;
@@ -13,10 +15,54 @@ interface Props {
 }
 
 export default function AddToListModal({ symbol, onClose }: Props) {
-  // TODO 1: load my drafts: useApi(() => api.getMyDrafts(), [])
-  // TODO 2: state: draftId (string | 'new'), rating (default 'BUY'), error, done message
-  // TODO 3: add: await api.addToDraft(draftId, symbol, rating)
-  //         -> show "Added to draft" (+ link to /lists/{id}); a duplicate symbol shows the server's error
-  // TODO 4: draw: select of drafts + "New draft", select of RATINGS, Cancel + Add
-  return <Modal title={`Add ${symbol} to a list`} onClose={onClose}><p>TODO</p></Modal>;
+   const navigate = useNavigate();
+  const { data: drafts, loading } = useApi(() => api.getMyDrafts(), []);   // newest saved first
+
+  const [draftId, setDraftId] = useState<string>('new');
+  const [rating, setRating] = useState<Rating>('BUY');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function add(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const list = await api.addToDraft(draftId, symbol, rating);
+      navigate(`/lists/${list.id}`);          // 2.16: the user is taken to the draft
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not add it.');   // e.g. already in that draft
+      setBusy(false);
+    }
+  }
+
+  const box = 'w-full rounded border border-gray-300 px-3 py-2 bg-white';
+  
+  return (
+    <Modal title={`Add ${symbol} to a list`} onClose={onClose}>
+      <form onSubmit={add}>
+        <label htmlFor="add-draft" className="block text-sm font-semibold mb-1">Draft</label>
+        <select id="add-draft" className={`${box} mb-4`} value={draftId} onChange={e => { setDraftId(e.target.value); setError(null); }} disabled={loading}>
+          <option value="new">New draft</option>
+          {drafts?.map(d => (
+            <option key={d.id} value={d.id}>
+              Draft saved {shortDate(d.savedAt)}{d.description ? ` · ${d.description}` : ''} ({d.items.length} stocks)
+            </option>
+          ))}
+        </select>
+
+        <label htmlFor="add-rating" className="block text-sm font-semibold mb-1">Rating</label>
+        <select id="add-rating" className={box} value={rating} onChange={e => setRating(e.target.value as Rating)}>
+          {RATINGS.map(r => <option key={r.value} value={r.value}>{r.label}</option>)}
+        </select>
+
+        {error && <p role="alert" className="mt-3 text-loss">{error}</p>}
+
+        <div className="flex justify-end gap-3 mt-5">
+          <SecondaryButton onClick={onClose}>Cancel</SecondaryButton>
+          <PrimaryButton type="submit" disabled={busy || loading}>{busy ? 'Adding…' : 'Add'}</PrimaryButton>
+        </div>
+      </form>
+    </Modal>
+  )
 }
