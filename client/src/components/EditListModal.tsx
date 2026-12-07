@@ -52,7 +52,7 @@ export default function EditListModal({ list, onSaved, onClose }: Props) {
     setAddError(null);
     if (!search.trim()) { setResults([]); return; }
     const r = await api.findStocks({ search: search.trim(), page: 1 });
-    setResults(r.stocks.slice(0, 6));
+    setResults(r.stocks);
     if (r.stocks.length === 0) setAddError('No stock matches that.');
   }
 

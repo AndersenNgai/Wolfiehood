@@ -36,11 +36,11 @@ export default function TitleBar() {
         <Link to="/" className="flex items-center gap-3 mr-6">
           <span className="font-serif italic text-3xl">Wolfiehood</span>
         </Link>
+        {user && <NavLink to="/portfolio" className={tab}>Portfolio</NavLink>}
         <NavLink to="/markets"   className={tab}>Markets</NavLink>
         <NavLink to="/trending"  className={tab}>Trending</NavLink>
         <NavLink to="/lists"     className={tab}>Lists</NavLink>
         <NavLink to="/investors" className={tab}>Investors</NavLink>
-        {user && <NavLink to="/portfolio" className={tab}>Portfolio</NavLink>}
         <div className="ml-auto relative" ref={menuRef}>
           <button onClick={() => setOpen(o => !o)} aria-label="Account menu" aria-expanded={open} className="block rounded-full">
             <Avatar username={user?.username ?? null} avatarUrl={user?.avatarUrl ?? null} size={40} />

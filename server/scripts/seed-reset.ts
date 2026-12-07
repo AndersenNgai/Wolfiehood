@@ -22,6 +22,8 @@ const SEEDED_BCRYPT_SALT = '$2b$10$abcdefghijklmnopqrstuu';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MINUTE_MS = 60 * 1000;
 const MONEY_SCALE = 10000n;
+const FORENAMES = `Quincy Liam Olivia Noah Emma Oliver Charlotte Amelia Elijah James Sophia William Isabella Benjamin Mia Lucas Evelyn Henry Harper Theodore Camila Jack Gianna Levi Abigail Alexander Luna Jackson Ella Mateo Elizabeth Daniel Sofia Michael Emily Mason Avery Sebastian Mila Ethan Scarlett Logan Eleanor Owen Madison Samuel Layla Jacob Penelope Asher Aria Aiden Chloe John Grace Joseph Ellie Wyatt Nora David Hazel Leo Zoey Luke Riley Julian Victoria Hudson Lily Grayson Aurora Matthew Violet Ezra Nova Gabriel Hannah Carter Emilia Isaac Zoe Jayden Stella Luca Everly Anthony Isla Dylan Leah Lincoln Lillian Thomas Addison Maverick Willow Elias Lucy Josiah Paisley Charles Natalie Caleb Naomi Christopher Eliana Ezekiel Brooklyn Miles Elena Jaxon Aubrey Isaiah Claire Andrew Ivy Joshua Kinsley Nathan Audrey Nolan Maya Adrian Genesis Cameron Skylar Santiago Bella Eli Aaliyah Aaron Madelyn Ryan Savannah Angel Anna Cooper Delilah Waylon Serenity Easton Caroline Kai Kennedy Christian Valentina Landon Ruby Colton Sophie Roman Alice Axel Gabriella Brooks Sadie Jonathan Ariana Robert Allison Jameson Hailey Ian Autumn Everett Nevaeh Greyson Natalia Wesley Quinn Jeremiah Josephine Hunter Sarah Leonardo Cora Jordan Emery Jose Samantha Bennett Piper Silas Leilani Nicholas Eva Parker Everleigh Beau Madeline Weston Lydia Austin Jade Connor Peyton Carson Brielle Dominic Adeline Xavier Vivian Aurelia Caspian Evangeline Thaddeus Seraphina Atticus`.split(/\s+/);
+const SURNAMES = `Smith Johnson Williams Brown Jones Garcia Miller Davis Rodriguez Martinez Hernandez Lopez Gonzalez Wilson Anderson Thomas Taylor Moore Jackson Martin Lee Perez Thompson White Harris Sanchez Clark Ramirez Lewis Robinson Walker Young Allen King Wright Scott Torres Nguyen Hill Flores Green Adams Nelson Baker Hall Rivera Campbell Mitchell Carter Roberts Gomez Phillips Evans Turner Diaz Parker Cruz Edwards Collins Reyes Stewart Morris Morales Murphy Cook Rogers Gutierrez Ortiz Morgan Cooper Peterson Bailey Reed Kelly Howard Ramos Kim Cox Ward Richardson Watson Brooks Chavez Wood James Bennett Gray Mendoza Ruiz Hughes Price Alvarez Castillo Sanders Patel Myers Long Ross Foster Jimenez Powell Jenkins Perry Russell Sullivan Bell Coleman Butler Henderson Barnes Gonzales Fisher Vasquez Simmons Romero Jordan Patterson Alexander Hamilton Graham Reynolds Griffin Wallace Moreno West Cole Hayes Bryant Herrera Gibson Ellis Tran Medina Aguilar Stevens Murray Ford Castro Marshall Owens Harrison Fernandez McDonald Woods Washington Kennedy Wells Vargas Henry Chen Freeman Webb Tucker Guzman Burns Crawford Olson Simpson Porter Hunter Gordon Mendez Silva Shaw Snyder Mason Dixon Munoz Hunt Hicks Holmes Palmer Wagner Black Robertson Boyd Rose Stone Salazar Fox Warren Mills Meyer Rice Schmidt Garza Daniels Ferguson Nichols Stephens Soto Weaver Ryan Gardner Payne Grant Dunn Kelley Spencer Hawkins Abernathy Beauchamp Callaghan Davenport Featherstone Gallowglass Hathaway Kensington Lovelace Merriweather Nightingale Pendelton Quicksilver Ravenscroft Sinclair Thistlethwaite Underwood Vanderbilt Weatherby Yarborough`.split(/\s+/);
 
 interface TableRow { table_name: string; relkind: string; }
 interface MarketBarRow { symbol: string; date: string; close: string; }
@@ -241,13 +243,22 @@ async function createUsers(random: SeededRandom): Promise<SeedUser[]> {
     for (const password of ['12345678', 'abcdefgh', DEFAULT_PASSWORD]) {
         hashByPassword.set(password, await bcrypt.hash(password, SEEDED_BCRYPT_SALT));
     }
+    const usernames = new Set(['Joe Shmo', 'Jane Doe']);
+    const generateUsername = (): string => {
+        let username: string;
+        do {
+            username = `${FORENAMES[random.int(FORENAMES.length)]} ${SURNAMES[random.int(SURNAMES.length)]}`;
+        } while (usernames.has(username));
+        usernames.add(username);
+        return username;
+    };
     const users: SeedUser[] = [];
     for (let index = 0; index < USER_COUNT; index++) {
         const account = index === 0
             ? { email: 'joe@shmo.com', username: 'Joe Shmo', password: '12345678' }
             : index === 1
                 ? { email: 'jane@doe.com', username: 'Jane Doe', password: 'abcdefgh' }
-                : { email: `investor${String(index).padStart(3, '0')}@example.com`, username: `Investor ${index}`, password: DEFAULT_PASSWORD };
+                : { email: `investor${String(index).padStart(3, '0')}@example.com`, username: generateUsername(), password: DEFAULT_PASSWORD };
         users.push({
             id: random.uuid(),
             email: account.email,

@@ -294,6 +294,14 @@ export class MockApi implements Api {
     const p = paginate(summaries, q.page);
     return { lists: p.rows, totalCount: p.totalCount, page: p.page, totalPages: p.totalPages };
   }
+  async getMyDrafts(): Promise<ListSummaryDTO[]> {
+    await this.wait();
+    const me = this.requireMe();
+    return this.lists
+      .filter(list => list.ownerId === me.id && list.publishedAt === null)
+      .map(list => this.toSummary(list))
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  }
   async getList(id: string) { await this.wait(); return this.toDetails(this.visibleList(id)); }
   async createDraft() {
     await this.wait();

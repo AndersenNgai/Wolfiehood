@@ -17,8 +17,7 @@ interface Props {
 export default function AddToListModal({ symbol, name, onClose }: Props) {
   const navigate = useNavigate();
 
-  const { data: drafts, loading } = useApi(
-    () => api.findLists({ sort: 'datenewold' }).then(r => r.lists.filter(l => !l.published)), []);
+  const { data: drafts, error: draftsError, loading } = useApi(() => api.getMyDrafts(), []);
 
   const [draftId, setDraftId] = useState<string>('new');
   const [rating, setRating] = useState<StockRating>('BUY');
@@ -55,6 +54,7 @@ export default function AddToListModal({ symbol, name, onClose }: Props) {
             </option>
           ))}
         </select>
+        {draftsError && <p role="alert" className="mb-4 text-loss">{draftsError.message}</p>}
 
         <label htmlFor="add-rating" className="block text-sm font-semibold mb-1">Rating</label>
         <select id="add-rating" className={box} value={rating} onChange={e => setRating(e.target.value as StockRating)}>

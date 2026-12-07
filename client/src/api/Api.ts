@@ -1,7 +1,7 @@
 
 import type {
   AccountChanges, CommentDTO, CommentSort, CommentTarget, CommentsDTO, FindStocksDTO, InvestorProfileDTO, InvestorQuery,
-  InvestorsDTO, LikeResponseDTO, ListDetailsDTO, ListQuery, ListsDTO, ListUpdate, MarketOverviewDTO, PortfolioDTO,
+  InvestorsDTO, LikeResponseDTO, ListDetailsDTO, ListQuery, ListsDTO, ListSummaryDTO, ListUpdate, MarketOverviewDTO, PortfolioDTO,
   ResearchStockDTO, StockQuery, TradeAction, TradesDTO, TradeTransactionDTO, TrendingStocksDTO, UserDTO,
 } from '../types';
 
@@ -29,6 +29,7 @@ export interface Api {
 
   // lists 
   findLists(q: ListQuery): Promise<ListsDTO>;  
+  getMyDrafts(): Promise<ListSummaryDTO[]>;
   getList(id: string): Promise<ListDetailsDTO>;  
   createDraft(): Promise<ListDetailsDTO>;    
   updateList(id: string, changes: ListUpdate): Promise<ListDetailsDTO>;  

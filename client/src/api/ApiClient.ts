@@ -2,7 +2,7 @@ import type { Api } from './Api';
 import { ApiError } from './ApiError';
 import type {
   AccountChanges, CommentDTO, CommentSort, CommentTarget, CommentsDTO, ErrorBody, FindStocksDTO, InvestorProfileDTO,
-  InvestorQuery, InvestorsDTO, LikeResponseDTO, ListDetailsDTO, ListQuery, ListsDTO, ListUpdate, MarketOverviewDTO,
+  InvestorQuery, InvestorsDTO, LikeResponseDTO, ListDetailsDTO, ListQuery, ListsDTO, ListSummaryDTO, ListUpdate, MarketOverviewDTO,
   PortfolioDTO, ResearchStockDTO, StockQuery, TradeAction, TradesDTO, TradeTransactionDTO, TrendingStocksDTO, UserDTO,
 } from '../types';
 
@@ -70,6 +70,17 @@ export class ApiClient implements Api {
 
   // ---------- lists ----------
   findLists(q: ListQuery) { return this.request<ListsDTO>('GET', `/lists${qs(q)}`); }
+  async getMyDrafts(): Promise<ListSummaryDTO[]> {
+    const user = await this.getMe();
+    if (!user) throw new ApiError(401, 'Please log in to view your drafts.');
+
+    const firstPage = await this.findLists({ sort: 'datenewold', page: 1 });
+    const pages = [firstPage];
+    for (let page = 2; page <= firstPage.totalPages; page++) {
+      pages.push(await this.findLists({ sort: 'datenewold', page }));
+    }
+    return pages.flatMap(result => result.lists.filter(list => list.ownerId === user.id && list.published === false));
+  }
   getList(id: string) { return this.request<ListDetailsDTO>('GET', `/lists/${enc(id)}`); }
   createDraft() { return this.request<ListDetailsDTO>('POST', '/lists'); }
   updateList(id: string, changes: ListUpdate) { return this.request<ListDetailsDTO>('PUT', `/lists/${enc(id)}`, changes); }
