@@ -37,18 +37,41 @@ async function seedMarketData(database: Client) {
   ];
   const dates = ['2024-06-03', '2025-06-02', '2026-06-01'];
 
-  for (const stock of stocks) {
+  const marketStocks = [
+    ...stocks,
+    ...Array.from({ length: 28 }, (_, index) => {
+      const current = 50 + index;
+      const previous = current * (index % 2 === 0 ? 0.9 : 1.1);
+      return {
+        symbol: `TST${String(index).padStart(2, '0')}`,
+        name: `Test Company ${String(index).padStart(2, '0')}`,
+        sector: index % 2 === 0 ? 'Utilities' : 'Information Technology',
+        type: 'stock',
+        sp: index < 10,
+        dow: index < 5,
+        nasdaq: true,
+        closes: [current - 10, previous, current],
+      };
+    }),
+    { symbol: 'ETFX', name: 'Test Index ETF', sector: null, type: 'ETF', sp: false, dow: false, nasdaq: true, closes: [80, 85, 90] },
+    { symbol: 'NOPR', name: 'No Price Company', sector: 'Utilities', type: 'stock', sp: false, dow: false, nasdaq: false, closes: [] },
+    { symbol: 'SHORT', name: 'Short History Company', sector: 'Industrials', type: 'stock', sp: false, dow: false, nasdaq: false, closes: [25] },
+    { symbol: 'DRFT', name: 'Draft Only Company', sector: 'Materials', type: 'stock', sp: false, dow: false, nasdaq: false, closes: [10, 11, 12] },
+  ];
+
+  for (const stock of marketStocks) {
     await database.query(
       `INSERT INTO stocks (symbol, name, sector, exchange, type, is_sp500, is_dow, is_nasdaq)
        VALUES ($1, $2, $3, 'NASDAQ', $4, $5, $6, $7)`,
       [stock.symbol, stock.name, stock.sector, stock.type, stock.sp, stock.dow, stock.nasdaq],
     );
-    for (let index = 0; index < dates.length; index += 1) {
+    const stockDates = stock.closes.length === 1 ? dates.slice(-1) : dates.slice(dates.length - stock.closes.length);
+    for (let index = 0; index < stock.closes.length; index += 1) {
       const close = stock.closes[index];
       await database.query(
         `INSERT INTO prices (symbol, date, open, high, low, close, volume)
          VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-        [stock.symbol, dates[index], close - 1, close + 2, close - 2, close, 1000000 + index * 1000],
+        [stock.symbol, stockDates[index], close - 1, close + 2, close - 2, close, 1000000 + index * 1000],
       );
     }
   }
@@ -59,8 +82,12 @@ async function seedMarketData(database: Client) {
   );
   const sampleOwner = randomUUID();
   await database.query(
-    `INSERT INTO users (id, email, username, password_hash, share_portfolio, cash)
-     VALUES ($1, 'sample-investor@example.test', 'Sample Investor', 'not-a-login-hash', true, 100000)`,
+    `INSERT INTO users (id, email, username, password_hash, share_portfolio, cash, avatar, avatar_type, avatar_updated_at)
+     VALUES ($1, 'sample-investor@example.test', 'Sample Investor', 'not-a-login-hash', true, 99700, $2, 'image/png', NOW())`,
+    [sampleOwner, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0o8AAAAASUVORK5CYII=', 'base64')],
+  );
+  await database.query(
+    `INSERT INTO holdings (user_id, symbol, shares, average_cost) VALUES ($1, 'AAPL', 2, 100)`,
     [sampleOwner],
   );
   const sampleList = randomUUID();
@@ -73,6 +100,101 @@ async function seedMarketData(database: Client) {
     `INSERT INTO list_items (list_id, symbol, rating, target_price, note, position)
      VALUES ($1, 'AAPL', 2, 200, 'Long-term pick', 0)`,
     [sampleList],
+  );
+
+  const investorIds: string[] = [sampleOwner];
+  const coverageListIds: string[] = [];
+  for (let index = 0; index < 28; index += 1) {
+    const id = randomUUID();
+    const username = `Coverage Investor ${String(index).padStart(2, '0')}`;
+    const symbol = `TST${String(index).padStart(2, '0')}`;
+    await database.query(
+      `INSERT INTO users (id, email, username, password_hash, share_portfolio, cash)
+       VALUES ($1, $2, $3, 'not-a-login-hash', $4, 100000)`,
+      [id, `coverage-${index}@example.test`, username, index % 7 !== 0],
+    );
+    investorIds.push(id);
+    const listId = randomUUID();
+    await database.query(
+      `INSERT INTO lists (id, user_id, title, description, published_at)
+       VALUES ($1, $2, $3, $4, NOW() - ($5 || ' minutes')::interval)`,
+      [listId, id, `Coverage picks ${String(index).padStart(2, '0')}`, `Seeded E2E list ${index}`, 28 - index],
+    );
+    coverageListIds.push(listId);
+    await database.query(
+      `INSERT INTO list_items (list_id, symbol, rating, target_price, note, position)
+       VALUES ($1, $2, $3, $4, $5, 0)`,
+      [listId, symbol, (index % 5) - 2, 50 + index, `Seeded note ${index}`],
+    );
+  }
+
+  const privateOwner = randomUUID();
+  await database.query(
+    `INSERT INTO users (id, email, username, password_hash, share_portfolio, cash)
+     VALUES ($1, 'private-investor@example.test', 'Private Investor', 'not-a-login-hash', false, 99840)`,
+    [privateOwner],
+  );
+  await database.query(
+    `INSERT INTO holdings (user_id, symbol, shares, average_cost) VALUES ($1, 'NVDA', 2, 80)`,
+    [privateOwner],
+  );
+  const privatePublishedList = randomUUID();
+  await database.query(
+    `INSERT INTO lists (id, user_id, title, description, published_at)
+     VALUES ($1, $2, 'Private investor public list', 'Public despite private portfolio', NOW())`,
+    [privatePublishedList, privateOwner],
+  );
+  await database.query(
+    `INSERT INTO list_items (list_id, symbol, rating, target_price, note, position)
+     VALUES ($1, 'NVDA', 1, NULL, NULL, 0)`,
+    [privatePublishedList],
+  );
+  await database.query(
+    `INSERT INTO lists (user_id, title, description)
+     VALUES ($1, 'Private investor draft', 'Must remain hidden')`,
+    [privateOwner],
+  );
+
+  for (let index = 0; index < 5; index += 1) {
+    for (let liker = 0; liker < index + 1; liker += 1) {
+      await database.query(
+        'INSERT INTO list_likes (user_id, list_id) VALUES ($1, $2)',
+        [investorIds[liker], coverageListIds[index]],
+      );
+    }
+    for (let commentIndex = 0; commentIndex < index; commentIndex += 1) {
+      await database.query(
+        `INSERT INTO comments (user_id, list_id, content, created_at)
+         VALUES ($1, $2, $3, NOW() - ($4 || ' minutes')::interval)`,
+        [sampleOwner, coverageListIds[index], `Seeded list comment ${index}-${commentIndex}`, commentIndex + 1],
+      );
+    }
+  }
+
+  const drafted = randomUUID();
+  await database.query(
+    `INSERT INTO lists (id, user_id, title, description)
+     VALUES ($1, $2, 'Unpublished E2E draft', 'Must not affect trending')`,
+    [drafted, sampleOwner],
+  );
+  await database.query(
+    `INSERT INTO list_items (list_id, symbol, rating, target_price, note, position)
+     VALUES ($1, 'DRFT', 2, NULL, NULL, 0)`,
+    [drafted],
+  );
+
+  const [commenter] = investorIds.slice(1, 2);
+  const olderComment = randomUUID();
+  const newerComment = randomUUID();
+  await database.query(
+    `INSERT INTO comments (id, user_id, symbol, content, created_at)
+     VALUES ($1, $3, 'AAPL', 'Seeded popular comment', NOW() - INTERVAL '2 days'),
+            ($2, $3, 'AAPL', 'Seeded newest comment', NOW() - INTERVAL '1 day')`,
+    [olderComment, newerComment, commenter],
+  );
+  await database.query(
+    `INSERT INTO comment_likes (user_id, comment_id) VALUES ($1, $2), ($3, $2)`,
+    [sampleOwner, olderComment, privateOwner],
   );
 }
 
